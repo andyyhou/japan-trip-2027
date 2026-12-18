@@ -245,79 +245,223 @@
     已複製關鍵字
   </div>
 
+  <!-- Edit / Add Itinerary Item Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-fuji text-white flex items-center justify-between">
+        <h3 id="edit-modal-title" class="text-sm font-bold">✏️ 編輯行程</h3>
+        <button id="edit-modal-close" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center text-xs transition" aria-label="關閉">✕</button>
+      </div>
+      <form id="edit-form" class="p-4 space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-1">
+            <label class="block font-bold text-fuji mb-1">時間</label>
+            <input id="edit-time" type="text" placeholder="12:00" class="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-fuji/30" required />
+          </div>
+          <div class="col-span-2">
+            <label class="block font-bold text-fuji mb-1">分類</label>
+            <select id="edit-cat" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-fuji/30">
+              <option value="spot">📸 景點</option>
+              <option value="food">🍗 美食</option>
+              <option value="dessert">🍰 甜點</option>
+              <option value="hotel">🏨 住宿</option>
+              <option value="drive">🏎️ 移動</option>
+              <option value="shop">🛒 採買</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-fuji mb-1">行程／店家名稱</label>
+          <input id="edit-title" type="text" placeholder="例如：新倉富士淺間神社" class="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-fuji/30" required />
+        </div>
+        <div>
+          <label class="block font-bold text-fuji mb-1">簡介說明</label>
+          <textarea id="edit-desc" rows="2" placeholder="輸入景點或餐廳介紹..." class="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-fuji/30"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-fuji mb-1">備註／預約提醒</label>
+          <input id="edit-note" type="text" placeholder="選填：如需預約、停車場資訊" class="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-fuji/30" />
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+          <button type="button" id="edit-delete-btn" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold transition">
+            🗑️ 刪除
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="edit-cancel-btn" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold transition">
+              取消
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-fuji hover:bg-fuji/90 text-white font-bold shadow-sm transition">
+              💾 儲存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. FALLBACK IMAGES (Clean category-matched SVG/URL placeholders)
+    // 1. CATEGORIES, COLORS & FALLBACK IMAGES
     // =========================================================================
-    const FALLBACK_IMAGES = {
-      hotel: 'https://placehold.co/800x480/1E3A5F/FFFFFF?text=Hotel+%26+Stay',
-      food: 'https://placehold.co/800x480/E07A5F/FFFFFF?text=Japanese+Dining',
-      dessert: 'https://placehold.co/800x480/E8A0BF/2B2D42?text=Cafe+%26+Sweets',
-      spot: 'https://placehold.co/800x480/6B8E6B/FFFFFF?text=Scenic+Spot',
-      drive: 'https://placehold.co/800x480/4A5568/FFFFFF?text=Road+Trip',
-      shop: 'https://placehold.co/800x480/D97706/FFFFFF?text=Shopping+%26+Market',
+    const DAY_COLORS = {
+      1: '#E07A5F',
+      2: '#1E3A5F',
+      3: '#6B8E6B',
+      4: '#D97706',
+      5: '#7C3AED',
+      6: '#DB2777',
     };
 
     const CAT_META = {
-      spot: { icon: '📸', label: '景點', color: '#6B8E6B' },
-      food: { icon: '🍗', label: '美食', color: '#E07A5F' },
-      dessert: { icon: '🍰', label: '甜點', color: '#E8A0BF' },
-      hotel: { icon: '🏨', label: '住宿', color: '#1E3A5F' },
-      drive: { icon: '🏎️', label: '移動', color: '#64748B' },
-      shop: { icon: '🛒', label: '採買', color: '#D97706' },
+      spot: { label: '景點', icon: '📸', color: '#1E3A5F' },
+      food: { label: '美食', icon: '🍗', color: '#E07A5F' },
+      dessert: { label: '甜點', icon: '🍰', color: '#DB2777' },
+      hotel: { label: '住宿', icon: '🏨', color: '#6B8E6B' },
+      drive: { label: '移動', icon: '🏎️', color: '#64748B' },
+      shop: { label: '採買', icon: '🛒', color: '#D97706' },
     };
 
-    const DAY_COLORS = {
-      1: '#1E3A5F',
-      2: '#6B8E6B',
-      3: '#0284C7',
-      4: '#D97706',
-      5: '#E07A5F',
-      6: '#7C3AED',
+    const FALLBACK_IMAGES = {
+      spot: 'https://placehold.co/800x460/1E3A5F/FFFFFF?text=%F0%9F%97%BB+Japan+Spot',
+      food: 'https://placehold.co/800x460/E07A5F/FFFFFF?text=%F0%9F%8D%97+Local+Food',
+      dessert: 'https://placehold.co/800x460/E8A0BF/2B2D42?text=%F0%9F%8D%B0+Cafe+%26+Sweets',
+      hotel: 'https://placehold.co/800x460/6B8E6B/FFFFFF?text=%F0%9F%8F%A8+Hotel+Stay',
+      drive: 'https://placehold.co/800x460/475569/FFFFFF?text=%F0%9F%8F%8E%EF%B8%8F+Road+Trip',
+      shop: 'https://placehold.co/800x460/D97706/FFFFFF?text=%F0%9F%9B%92+Shopping',
     };
 
     // =========================================================================
-    // 2. RESERVATION ALERTS & BACKUP SPOTS
+    // 2. WIKIPEDIA QUERY & HIGHLIGHT TAGS (null = skip wiki, show clean fallback)
+    // =========================================================================
+    const ITEM_WIKI_MAP = {
+      'd1-1': { wikiQuery: '臺中國際機場', highlights: ['#出發日', '#確認駕照譯本'] },
+      'd1-2': { wikiQuery: '成田國際空港', highlights: ['#入境出關', '#日本玄關'] },
+      'd1-3': { wikiQuery: '成田國際空港', highlights: ['#取車檢查', '#ETC設定'] },
+      'd1-4': { wikiQuery: null, highlights: ['#連住3晚', '#Booking已訂'] },
+      'd1-5': { wikiQuery: null, highlights: ['#招牌漢堡排', '#家庭食堂', '#在地人氣'] },
+      'd1-6': { wikiQuery: 'オギノ', highlights: ['#採買早餐', '#免費停車'] },
+      'd1-7': { wikiQuery: null, highlights: ['#早點休息', '#明日戰力'] },
+      'd2-1': { wikiQuery: null, highlights: ['#超市早餐'] },
+      'd2-2': { wikiQuery: '大石公園', highlights: ['#富士山絕景', '#河口湖北岸'] },
+      'd2-3': { wikiQuery: null, highlights: ['#湖畔散步', '#人少好拍'] },
+      'd2-4': { wikiQuery: null, highlights: ['#需預約1/7', '#職人鰻魚飯'] },
+      'd2-5': { wikiQuery: null, highlights: ['#必拍街道', '#富士山背景'] },
+      'd2-6': { wikiQuery: null, highlights: ['#順路參拜'] },
+      'd2-7': { wikiQuery: '新倉山浅間公園', highlights: ['#五重塔', '#富士山經典'] },
+      'd2-8': { wikiQuery: null, highlights: ['#手作甜點', '#在地烘焙'] },
+      'd2-9': { wikiQuery: 'ほうとう', highlights: ['#河口湖必吃', '#餺飥麵'] },
+      'd2-10': { wikiQuery: '富士山駅', highlights: ['#伴手禮', '#美食街'] },
+      'd3-1': { wikiQuery: null, highlights: ['#超商早餐'] },
+      'd3-2': { wikiQuery: null, highlights: ['#在地小吃'] },
+      'd3-3': { wikiQuery: '忍野八海', highlights: ['#湧泉群', '#世界遺產'] },
+      'd3-4': { wikiQuery: null, highlights: ['#手工豆腐'] },
+      'd3-5': { wikiQuery: '山中湖花の都公園', highlights: ['#花海', '#富士山'] },
+      'd3-6': { wikiQuery: null, highlights: ['#山中湖午餐'] },
+      'd3-7': { wikiQuery: '山中湖', highlights: ['#湖畔絕景', '#天鵝'] },
+      'd3-8': { wikiQuery: null, highlights: ['#湖畔甜點', '#經典派'] },
+      'd4-1': { wikiQuery: null, highlights: ['#跨區移動2H'] },
+      'd4-2': { wikiQuery: null, highlights: ['#停車場'] },
+      'd4-3': { wikiQuery: null, highlights: ['#需預約2月', '#靜岡美食'] },
+      'd4-4': { wikiQuery: null, highlights: ['#打卡點'] },
+      'd4-5': { wikiQuery: '日本平夢テラス', highlights: ['#360度展望', '#隈研吾'] },
+      'd4-6': { wikiQuery: null, highlights: ['#靜岡茶', '#茶寮甜點'] },
+      'd4-7': { wikiQuery: '駿河屋', highlights: ['#動漫模型', '#旗艦店'] },
+      'd4-8': { wikiQuery: null, highlights: ['#靜岡關東煮', '#在地居酒屋'] },
+      'd4-9': { wikiQuery: null, highlights: ['#靜岡住宿', '#近三保之松原'] },
+      'd5-1': { wikiQuery: '三保の松原', highlights: ['#世界遺產', '#神の道'] },
+      'd5-2': { wikiQuery: '箱根町', highlights: ['#蘆之湖', '#足湯麵包'] },
+      'd5-3': { wikiQuery: '箱根神社', highlights: ['#海上鳥居', '#必拍打卡'] },
+      'd5-4': { wikiQuery: '彫刻の森美術館', highlights: ['#戶外美術館', '#彩繪玻璃塔'] },
+      'd5-5': { wikiQuery: '炭焼きレストランさわやか', highlights: ['#拳頭漢堡排', '#靜岡限定'] },
+      'd5-6': { wikiQuery: null, highlights: ['#天然溫泉', '#免費宵夜拉麵'] },
+      'd6-1': { wikiQuery: null, highlights: ['#飯店早餐', '#最後入場09:00'] },
+      'd6-2': { wikiQuery: null, highlights: ['#09:30提早抽號', '#強羅名店'] },
+      'd6-3': { wikiQuery: '箱根美術館', highlights: ['#苔庭', '#箱根'] },
+      'd6-4': { wikiQuery: '大涌谷', highlights: ['#溫泉黑蛋', '#箱根纜車'] },
+      'd6-5': { wikiQuery: '海老名サービスエリア', highlights: ['#必逛休息站', '#哈密瓜麵包'] },
+      'd6-6': { wikiQuery: null, highlights: ['#中目黑還車'] },
+      'd6-7': { wikiQuery: 'AFURI', highlights: ['#柚子鹽拉麵', '#澀谷晚餐'] },
+    };
+
+    // =========================================================================
+    // 3. FOOD RECOMMENDATIONS & SPECIALTIES
+    // =========================================================================
+    const FOOD_RECS = {
+      'd1-5': {
+        specialty: '河口湖當地超人氣溫馨家庭食堂，招牌漢堡排、炸物與鐵板料理份量十足。',
+        picks: ['🔥 手作鐵板漢堡排', '🍤 炸蝦與綜合炸物定食', '🍛 特製咖哩飯'],
+      },
+      'd2-4': {
+        specialty: '富士山腳下精緻鰻魚飯專門店，外皮微焦酥脆、肉質細嫩（務必於 1/7 預約）。',
+        picks: ['⭐ 特上鰻重（蒲燒）', '🍚 鰻魚三吃（ひつまぶし）'],
+      },
+      'd2-8': {
+        specialty: '富士吉田溫馨手作烘焙坊，適合爬完新倉山淺間神社後補充能量。',
+        picks: ['🥐 季節水果塔', '🍰 手作起司蛋糕'],
+      },
+      'd2-9': {
+        specialty: '多次獲得比賽冠軍的山梨鄉土料理「餺飥麵」，以南瓜與味噌熬煮濃郁湯底。',
+        picks: ['🍲 黃金餺飥麵（黃金ほうとう）', '🥟 富士吉田特色小菜'],
+      },
+      'd3-4': {
+        specialty: '使用富士忍野天然湧泉製作的手工豆腐老店，豆香濃郁。',
+        picks: ['🧊 忍野湧泉冷豆腐', '🍩 豆腐甜甜圈'],
+      },
+      'd3-8': {
+        specialty: '山中湖畔超人氣森林系蛋糕店，擁有經典美式與歐風手工派。',
+        picks: ['🥧 蘋果派（Apple Pie）', '🍰 季節鮮果千層蛋糕', '☕ 咖啡歐蕾'],
+      },
+      'd4-3': {
+        specialty: '靜岡當地人氣預約制料理，建議於 2 月提前訂位。',
+        picks: ['⭐ 主廚推薦季節套餐'],
+      },
+      'd4-6': {
+        specialty: '靜岡老字號日本茶專賣店開設的茶寮，抹茶與煎茶香氣極佳。',
+        picks: ['🍵 濃厚抹茶聖代', '🍰 煎茶提拉米蘇', '🫖 靜岡深蒸煎茶'],
+      },
+      'd4-8': {
+        specialty: '靜岡知名在地居酒屋，主打靜岡關東煮與海鮮料理。',
+        picks: ['🍢 靜岡黑湯關東煮拼盤', '🐟 駿河灣生魚片'],
+      },
+      'd5-2': {
+        specialty: '位於蘆之湖畔的人氣手工麵包坊，一樓足湯座位可邊泡腳邊看湖景。',
+        picks: ['🍞 米粉咖哩麵包（內含溫泉蛋）', '🥐 現烤可頌'],
+      },
+      'd5-5': {
+        specialty: '只有靜岡縣才吃得到的傳奇炭烤漢堡排，店員會在桌邊切開現煎。',
+        picks: ['🔥 拳頭漢堡排（げんこつハンバーグ）', '🧅 洋蔥醬汁（オニオンソース）'],
+      },
+      'd6-2': {
+        specialty: '強羅排隊名店，以手工炸豆腐排聞名，09:30 可提早抽號碼牌。',
+        picks: ['⭐ 豆腐かつ煮定食（炸豆腐排煮）', '🍱 季節炸物組合'],
+      },
+      'd6-4': {
+        specialty: '箱根大涌谷名物，因地熱硫磺泉水煮熟而呈現黑色外殼。',
+        picks: ['🥚 大涌谷黑玉子（溫泉黑蛋）'],
+      },
+      'd6-7': {
+        specialty: '東京超人氣拉麵店，以清爽帶柚子清香的雞湯底聞名。',
+        picks: ['🍜 柚子鹽拉麵（柚子塩らーめん）', '🍖 炙燒叉燒飯'],
+      },
+    };
+
+    // =========================================================================
+    // 4. RESERVATION ALERTS & BACKUP SPOTS
     // =========================================================================
     const RESERVATION_ALERTS = [
-      { day: 'Day 2 (4/15)', item: '鰻魚 JAPANESE UNAGI YOSAKURA Fujisan', note: '需預約（1/7 開放預約）' },
-      { day: 'Day 4 (4/17)', item: 'Kirigane（靜岡）', note: '需預約（2 月開放預約）' },
-      { day: 'Day 6 (4/19)', item: '田むら銀かつ亭 炸豆腐排', note: '09:30 提早開放現場抽號（11:00–14:30、17:00–19:00）' },
-      { day: 'Day 6 (4/19)', item: 'Toyota 租車還車（中目黑衫首通）', note: '預留 19:00 準時還車' },
+      { day: 'Day 2', item: 'JAPANESE UNAGI YOSAKURA', note: '需於 1/7 提前預約' },
+      { day: 'Day 4', item: 'Kirigane（靜岡午餐）', note: '需於 2 月提前預約' },
+      { day: 'Day 6', item: '田むら銀かつ亭（炸豆腐排）', note: '09:30 提早開放抽號｜11:00–14:30 營業' },
     ];
 
     const BACKUP_SPOTS = [
-      {
-        id: 'bk-1',
-        title: '久保田一竹美術館',
-        cat: 'spot',
-        coords: [35.5293, 138.7495],
-        query: '久保田一竹美術館',
-        desc: '展示已故染織大師久保田一竹的「辻が花」和服藝術，庭園與建築極具特色。',
-        note: '河口湖備案景點，距離大石公園車程約 10 分鐘。',
-      },
-      {
-        id: 'bk-2',
-        title: '木之花美術館',
-        cat: 'spot',
-        coords: [35.5245, 138.7582],
-        query: '木ノ花美術館 河口湖',
-        desc: '以「達洋貓（Dayan）」為主題的繪本美術館，外觀彷彿歐洲童話小屋。',
-        note: '河口湖備案景點，附設咖啡廳與紀念品店。',
-      },
-      {
-        id: 'bk-3',
-        title: '河口湖音樂之森美術館',
-        cat: 'spot',
-        coords: [35.5236, 138.7615],
-        query: '河口湖音楽と森の美術館',
-        desc: '歐洲風情庭園與古董音樂盒演奏廳，晴天時可隔著湖景眺望富士山。',
-        note: '河口湖備案景點，適合雨天或想放慢步調時造訪。',
-      },
+      { id: 'bk-1', title: '久保田一竹美術館', cat: 'spot', coords: [35.5245, 138.7654], query: '久保田一竹美術館', desc: '展出「辻が花」染織藝術與優雅庭園，雨天備案首選。', note: '河口湖北岸備案景點' },
+      { id: 'bk-2', title: '木之花美術館', cat: 'spot', coords: [35.5236, 138.7681], query: '河口湖木ノ花美術館', desc: '以達洋貓（Wachifield）為主題的夢幻歐風美術館與咖啡廳。', note: '河口湖北岸備案景點' },
+      { id: 'bk-3', title: '河口湖音樂之森美術館', cat: 'spot', coords: [35.5232, 138.7634], query: '河口湖音楽と森の美術館', desc: '歐風莊園建築，收藏珍貴自動演奏樂器並可眺望富士山。', note: '河口湖北岸備案景點' },
     ];
 
     // =========================================================================
-    // 3. ITINERARY DATA (Day 1 - Day 6)
+    // 5. FULL 6-DAY ITINERARY DATA
     // =========================================================================
     const TRIP_DATA = [
       {
@@ -326,219 +470,147 @@
         title: '機場 → 富士山河口湖',
         hotel: '富士山 Ginkgo House ギンコハウス（booking，11,124）',
         items: [
-          { id: 'd1-1', time: '09:30', title: '台中機場出發', cat: 'drive', coords: [24.2647, 120.6206], query: '臺中國際機場', desc: '準備出發前往日本！', note: '記得攜帶台灣駕照正本與日文譯本。' },
-          { id: 'd1-2', time: '14:00', title: '抵達成田機場', cat: 'drive', coords: [35.7720, 140.3929], query: '成田國際機場', desc: '15:00 出關（預留 1 小時）。', note: '可先領取網卡或開通 eSIM。' },
-          { id: 'd1-3', time: '15:30', title: '租車取車', cat: 'drive', coords: [35.7720, 140.3929], query: '成田機場 租車', desc: '預計取車手續 0.5 小時，隨後開車前往河口湖。', note: '確認 ETC 卡、車身傷痕拍照紀錄與導航語言。' },
-          { id: 'd1-4', time: '18:00', title: '富士山 Ginkgo House ギンコハウス', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: 'Day 1–Day 3 連續入住三晚的河口湖住宿，先辦理入住並稍微整理行李。', note: 'Booking 已訂（11,124）。' },
+          { id: 'd1-1', time: '09:30', title: '台中機場出發', cat: 'drive', coords: [24.2647, 120.6206], query: '臺中國際機場', desc: '前往成田機場，開啟 2027 日本自駕之旅。', note: '確認護照、日文譯本、台灣駕照正本' },
+          { id: 'd1-2', time: '14:00', title: '抵達東京成田機場', cat: 'drive', coords: [35.7720, 140.3929], query: '成田国際空港', desc: '辦理入境手續與領取行李（預留 1 小時）。', note: '下午 03:00 出關 1H' },
+          { id: 'd1-3', time: '15:30', title: '成田機場租車', cat: 'drive', coords: [35.7647, 140.3864], query: '成田国際空港 レンタカー', desc: '辦理取車、檢查車況與確認 ETC 卡（約 0.5H）。', note: '記得設定好導航與兒童/行李空間' },
+          { id: 'd1-4', time: '18:00', title: '富士山 Ginkgo House ギンコハウス', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: 'Day 1–Day 3 連續入住三晚的河口湖住宿，先辦理入住並稍微整理行李。', note: 'Booking 訂單金額 11,124' },
           { id: 'd1-5', time: '18:30', title: '家庭食堂 Grill Akasaka', cat: 'food', coords: [35.4926, 138.7662], query: 'Grill Akasaka 富士吉田', desc: '河口湖當地超人氣溫馨家庭食堂，招牌漢堡排、炸物與鐵板料理份量十足。', note: '抵達河口湖第一餐，好好補充體力！' },
-          { id: 'd1-6', time: '19:30', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '富士吉田大型在地超市，生鮮、熟食、水果、零食選擇豐富。', note: '採買隔天早餐與飲品。' },
-          { id: 'd1-7', time: '20:30', title: '回飯店洗洗睡喔', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '第一天舟車勞頓，早點休息為明天儲備戰力！', note: '' },
+          { id: 'd1-6', time: '19:30', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4898, 138.7905], query: 'オギノ 富士吉田店', desc: '大型在地超市，採買隔天早餐與飲料、水果。', note: '免費停車方便' },
+          { id: 'd1-7', time: '20:30', title: '回飯店休息', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '洗洗睡喔，養足精神迎接河口湖滿檔行程！', note: '' },
         ],
       },
       {
         day: 2,
         date: '4/15（四）',
-        title: '富士山河口湖經典日',
+        title: '富士山河口湖',
         hotel: '富士山 Ginkgo House ギンコハウス（booking）',
         items: [
-          { id: 'd2-1', time: '08:00', title: '超市早餐', cat: 'food', coords: [35.4981, 138.7695], query: '河口湖', desc: '享用前一天在 Ogino 超市買的早餐。', note: '' },
-          { id: 'd2-2', time: '09:00', title: '出門開車（20 分鐘）', cat: 'drive', coords: [35.5105, 138.7620], query: '河口湖大橋', desc: '前往河口湖北岸的大石公園。', note: '' },
-          { id: 'd2-3', time: '09:30', title: '大石公園', cat: 'spot', coords: [35.5226, 138.7453], query: '大石公園 河口湖', desc: '河口湖最經典的富士山拍攝點，四季花卉搭配富士山絕景（停留 1H）。', note: '免費停車，現場有伴手禮館與霜淇淋。' },
-          { id: 'd2-4', time: '10:30', title: '古賀政男記念公園', cat: 'spot', coords: [35.5162, 138.7699], query: '古賀政男記念公園', desc: '沿著河口湖畔的靜謐公園，人潮較少，適合悠閒散步拍照（停留 1H）。', note: '' },
-          { id: 'd2-5', time: '12:00', title: '鰻魚 JAPANESE UNAGI YOSAKURA Fujisan', cat: 'food', coords: [35.4950, 138.7680], query: 'JAPANESE UNAGI YOSAKURA Fujisan', desc: '人氣現烤鰻魚飯專門店，精緻美味。', note: '⚠️ 需預約（記得 1/7 預約）！' },
-          { id: 'd2-6', time: '13:30', title: 'Honcho 2-chome 商店街（日川時計店）', cat: 'spot', coords: [35.4922, 138.8035], query: 'Honcho 2-chome Shopping District Fujiyoshida', desc: '經典的復古商店街街景，盡頭就是巨大富士山（停留 30 分）。', note: '拍照時請務必注意往來車輛與行人安全。' },
-          { id: 'd2-7', time: '14:00', title: '月江寺', cat: 'spot', coords: [35.4945, 138.8021], query: '月江寺 富士吉田', desc: '富士吉田歷史悠久的古剎，清幽莊嚴。', note: '' },
-          { id: 'd2-8', time: '14:30', title: '新倉富士淺間神社', cat: 'spot', coords: [35.5013, 138.8012], query: '新倉山浅間公園', desc: '著名的五重塔、櫻花與富士山同框絕景（停留 1.5H）。', note: '需爬約 398 階樓梯，建議穿好走的鞋子。' },
-          { id: 'd2-9', time: '16:00', title: '小麦工房 木馬', cat: 'dessert', coords: [35.4900, 138.7890], query: '小麦工房 木馬 富士吉田', desc: '在地人喜愛的溫馨手工麵包與點心坊。', note: '' },
-          { id: 'd2-10', time: '17:00', title: '餺飥藏 步成 河口湖店', cat: 'food', coords: [35.4978, 138.7615], query: 'ほうとう蔵 歩成 河口湖店', desc: '河口湖必吃黃金餺飥（南瓜味噌寬麵），店內建築氣派寬敞。', note: '備選：Nikonan。' },
-          { id: 'd2-11', time: '18:30', title: 'Q-STA（富士山車站）', cat: 'shop', coords: [35.4876, 138.7959], query: 'Q-STA 富士山駅', desc: '富士山車站共構商場，買紀念品順便幫老弟填飽肚子。', note: '' },
-          { id: 'd2-12', time: '19:00', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '採買隔天早餐與青菜。', note: '' },
-          { id: 'd2-13', time: '19:30', title: '回飯店休息', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '返回 Ginkgo House 休息。', note: '' },
+          { id: 'd2-1', time: '08:00', title: '超市早餐', cat: 'food', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House', desc: '在民宿享用昨晚採買的超市早餐，09:00 出門開車（約 20 分鐘）。', note: '' },
+          { id: 'd2-2', time: '09:30', title: '大石公園', cat: 'spot', coords: [35.5229, 138.7457], query: '大石公園', desc: '河口湖北岸欣賞富士山與四季花卉的經典景點（停留 1H）。', note: '建議順便買支藍莓冰淇淋' },
+          { id: 'd2-3', time: '10:30', title: '古賀政男記念公園', cat: 'spot', coords: [35.5204, 138.7556], query: '古賀政男記念公園', desc: '靜謐的湖畔公園，可以悠閒散步拍照（停留 1H）。', note: '' },
+          { id: 'd2-4', time: '12:00', title: '鰻魚 JAPANESE UNAGI YOSAKURA Fujisan', cat: 'food', coords: [35.4962, 138.7981], query: 'JAPANESE UNAGI YOSAKURA Fujisan', desc: '精緻的富士山腳下鰻魚飯專門店。', note: '⚠️ 需預約（1/7 開放預約）' },
+          { id: 'd2-5', time: '13:30', title: 'Honcho 2-chome Shopping District', cat: 'spot', coords: [35.4922, 138.8037], query: '本町二丁目商店街', desc: '經典的富士吉田昭和街道與富士山同框拍照點（停留約 30 分）。', note: '拍照時請注意往來車輛與行人安全' },
+          { id: 'd2-6', time: '14:00', title: '月將寺', cat: 'spot', coords: [35.4958, 138.8012], query: '月江寺', desc: '位於富士吉田的清幽古寺，順路參拜散步。', note: '' },
+          { id: 'd2-7', time: '14:30', title: '新倉富士淺間神社', cat: 'spot', coords: [35.5013, 138.8013], query: '新倉山浅間公園', desc: '登上 398 階階梯拍下忠靈塔（五重塔）與富士山同框的明信片絕景（停留 1.5H）。', note: '' },
+          { id: 'd2-8', time: '16:15', title: '小麦工房 木馬', cat: 'dessert', coords: [35.4945, 138.7865], query: '小麦工房 木馬 富士吉田', desc: '在地溫馨手作甜點與烘焙坊。', note: '下午茶休息' },
+          { id: 'd2-9', time: '17:00', title: '餺飥藏 步成 河口湖店', cat: 'food', coords: [35.4979, 138.7582], query: 'ほうとう蔵 歩成 河口湖店', desc: '河口湖超人氣鄉土料理「餺飥麵」（備選：Nikonan）。', note: '尖峰時段可能需要候位' },
+          { id: 'd2-10', time: '18:30', title: 'Q-STA & Ogino 超市', cat: 'shop', coords: [35.4839, 138.7959], query: 'Q-STA 富士山駅', desc: '富士山車站旁商場（填飽老弟肚子、買紀念品），之後去 Ogino 買早餐/青菜，19:30 回飯店。', note: '' },
         ],
       },
       {
         day: 3,
         date: '4/16（五）',
-        title: '忍野八海・山中湖環湖',
+        title: '富士山河口湖・忍野八海・山中湖',
         hotel: '富士山 Ginkgo House ギンコハウス（booking）',
         items: [
-          { id: 'd3-1', time: '08:00', title: '7-11 早餐', cat: 'food', coords: [35.4981, 138.7695], query: '7-Eleven 河口湖', desc: '快速便利的超商早餐。', note: '' },
-          { id: 'd3-2', time: '09:00', title: '出門開車', cat: 'drive', coords: [35.4750, 138.8150], query: '忍野村', desc: '出發前往忍野八海。', note: '' },
-          { id: 'd3-3', time: '09:30', title: '渡辺食品', cat: 'food', coords: [35.4602, 138.8325], query: '渡辺食品 忍野八海', desc: '忍野八海知名現烤草餅與小吃老店（歐規敲🐢）。', note: '現烤熱騰騰最美味！' },
-          { id: 'd3-4', time: '10:00', title: '忍野八海 & 角屋豆富店', cat: 'spot', coords: [35.4604, 138.8329], query: '忍野八海', desc: '由富士山雪水湧出的八座清澈泉池，周邊還有角屋豆富店可品嚐豆腐。', note: '湧池水質極為清澈。' },
-          { id: 'd3-5', time: '11:00', title: '山中湖花都公園', cat: 'spot', coords: [35.4326, 138.8442], query: '山中湖花の都公園', desc: '廣闊高原花海配上富士山雄姿，非常適合拍照。', note: '' },
-          { id: 'd3-6', time: '11:30', title: 'sendeya', cat: 'food', coords: [35.4250, 138.8650], query: 'sendeya 山中湖', desc: '山中湖畔特色餐點休憩。', note: '' },
-          { id: 'd3-7', time: '13:00', title: '長池親水公園 → 平野之濱 → Kirara', cat: 'spot', coords: [35.4191, 138.8758], query: '山中湖 長池親水公園', desc: '沿著山中湖北岸一路拍逆富士與天鵝，最後抵達山中湖交流廣場 Kirara。', note: '天氣好時湖面倒影超美！' },
-          { id: 'd3-8', time: '15:30', title: 'Paper Moon', cat: 'dessert', coords: [35.4215, 138.8780], query: 'Paper Moon 山中湖', desc: '山中湖森林系超人氣甜點咖啡廳（開車約 20 分鐘）。', note: '招牌水果千層蛋糕常提早售完。' },
-          { id: 'd3-9', time: '16:30', title: '家庭食堂 Grill Akasaka', cat: 'food', coords: [35.4926, 138.7662], query: 'Grill Akasaka 富士吉田', desc: '好吃到二訪！晚餐繼續享用份量十足的鐵板漢堡排。', note: '' },
-          { id: 'd3-10', time: '18:00', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '採買隔天早餐。', note: '' },
-          { id: 'd3-11', time: '19:30', title: '回飯店休息', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '河口湖最後一晚，記得整理行李。', note: '' },
+          { id: 'd3-1', time: '08:00', title: '7-11 早餐', cat: 'food', coords: [35.4981, 138.7695], query: 'セブン-イレブン 河口湖', desc: '簡單吃個超商早餐，09:00 出門開車。', note: '' },
+          { id: 'd3-2', time: '09:30', title: '渡辺食品', cat: 'food', coords: [35.4601, 138.8322], query: '渡辺食品 忍野', desc: '忍野地區在地小吃（歐規敲🐢）。', note: '' },
+          { id: 'd3-3', time: '10:00', title: '忍野八海', cat: 'spot', coords: [35.4603, 138.8325], query: '忍野八海', desc: '富士山融雪形成的八座清澈湧泉池，世界文化遺產。', note: '' },
+          { id: 'd3-4', time: '10:45', title: '角屋豆富店', cat: 'food', coords: [35.4608, 138.8318], query: '角屋豆富店 忍野八海', desc: '忍野八海必吃手工豆腐名店。', note: '' },
+          { id: 'd3-5', time: '11:10', title: '山中湖花都公園', cat: 'spot', coords: [35.4307, 138.8442], query: '山中湖花の都公園', desc: '廣闊高原花海配上富士山景。', note: '' },
+          { id: 'd3-6', time: '11:30', title: 'sendeya（山中湖午餐）', cat: 'food', coords: [35.4241, 138.8615], query: 'sendeya 山中湖', desc: '山中湖附近享用午餐。', note: '' },
+          { id: 'd3-7', time: '13:00', title: '長池親水公園 → 平野之濱 → Kirara', cat: 'spot', coords: [35.4216, 138.8764], query: '長池親水公園', desc: '沿著山中湖北岸環湖拍照，欣賞湖光山色與天鵝。', note: '' },
+          { id: 'd3-8', time: '15:30', title: 'Paper Moon 蛋糕店', cat: 'dessert', coords: [35.4267, 138.8794], query: 'ペーパームーン 山中湖', desc: '開車約 20 分鐘前往超人氣森林系派與蛋糕店。', note: '' },
+          { id: 'd3-9', time: '16:30', title: 'Grill Akasaka', cat: 'food', coords: [35.4926, 138.7662], query: 'Grill Akasaka 富士吉田', desc: '回味第一晚的美味家庭食堂！18:00 去 Ogino 超市，19:30 回飯店。', note: '' },
         ],
       },
       {
         day: 4,
         date: '4/17（六）',
-        title: '河口湖 → 靜岡',
+        title: '富士山河口湖 → 靜岡',
         hotel: '奎斯特清水酒店（靜岡）',
         items: [
-          { id: 'd4-1', time: '08:00', title: '超市早餐', cat: 'food', coords: [35.4981, 138.7695], query: '河口湖', desc: '享用早餐並辦理退房。', note: '' },
-          { id: 'd4-2', time: '09:00', title: '往靜岡出發（約 2 小時）', cat: 'drive', coords: [35.2000, 138.6000], query: '靜岡市', desc: '一路向南開往靜岡市區。', note: '沿途可欣賞不同角度的富士山。' },
-          { id: 'd4-3', time: '11:30', title: 'Park One Takajo Parking Lot', cat: 'drive', coords: [34.9765, 138.3910], query: 'Park One Takajo Parking Lot Shizuoka', desc: '靜岡市鷹匠地區停車場。', note: '' },
-          { id: 'd4-4', time: '11:30', title: 'Kirigane（靜岡）', cat: 'food', coords: [34.9769, 138.3918], query: 'Kirigane Shizuoka', desc: '靜岡知名預約制人氣餐廳。', note: '⚠️ 需預約（記得 2 月預約）！' },
-          { id: 'd4-5', time: '13:30', title: '一之門', cat: 'spot', coords: [34.9754, 138.3831], query: '駿府城公園 一之門', desc: '靜岡代表性的歷史城郭景點。', note: '' },
-          { id: 'd4-6', time: '14:30', title: '日本平夢陽台・Garden Lounge', cat: 'spot', coords: [34.9739, 138.4660], query: '日本平夢テラス', desc: '由隈研吾設計的 360 度觀景台，遠眺清水港與富士山。', note: '免費入場，風景極佳。' },
-          { id: 'd4-7', time: '15:30', title: '日本茶 KIMIKURA 茶寮', cat: 'dessert', coords: [34.9718, 138.3845], query: '日本茶きみくら 茶寮', desc: '靜岡知名抹茶與日本茶專門店，茶點與空間質感滿分。', note: '' },
-          { id: 'd4-8', time: '16:30', title: '駿河屋總本店 Surugaya Bldg.', cat: 'shop', coords: [34.9742, 138.3870], query: '駿河屋本店 静岡', desc: '動漫模型、公仔與二手挖寶天堂！', note: '' },
-          { id: 'd4-9', time: '17:30', title: 'UMIBOUZU Main Store（暫定）', cat: 'food', coords: [34.9712, 138.3888], query: '海ぼうず 本店 静岡', desc: '靜岡關東煮與在地居酒屋代表老店。', note: '暫定晚餐，可體驗靜岡黑湯關東煮。' },
-          { id: 'd4-10', time: '18:30', title: '奎斯特清水酒店', cat: 'hotel', coords: [35.0226, 138.4876], query: 'ホテルクエスト清水', desc: '抵達清水住宿辦理入住。', note: '' },
+          { id: 'd4-1', time: '09:00', title: '出發往靜岡（約 2H）', cat: 'drive', coords: [35.4981, 138.7695], query: '静岡市', desc: '吃完超市早餐後退房，開車前往靜岡市。', note: '' },
+          { id: 'd4-2', time: '11:30', title: 'Park One Takajo Parking Lot', cat: 'drive', coords: [34.9765, 138.3905], query: 'Park One Takajo Parking Lot', desc: '靜岡市區停車點，停好車去吃午餐。', note: '停車場' },
+          { id: 'd4-3', time: '11:30', title: 'Kirigane', cat: 'food', coords: [34.9756, 138.3894], query: 'Kirigane 静岡', desc: '靜岡午餐預約名店。', note: '⚠️ 需預約（2 月開放預約）' },
+          { id: 'd4-4', time: '13:30', title: '一之門', cat: 'spot', coords: [34.9788, 138.3831], query: '一之門 静岡', desc: '拍照打卡點。', note: '' },
+          { id: 'd4-5', time: '14:30', title: '日本平夢陽台・Garden Lounge', cat: 'spot', coords: [34.9736, 138.4646], query: '日本平夢テラス', desc: '建築大師隈研吾設計的展望台，360 度眺望富士山與駿河灣。', note: '' },
+          { id: 'd4-6', time: '15:30', title: '日本茶 KIMIKURA 茶寮', cat: 'dessert', coords: [34.9751, 138.3852], query: '日本茶きみくら 茶寮', desc: '品嚐正宗靜岡深蒸茶與濃厚抹茶甜點。', note: '' },
+          { id: 'd4-7', time: '16:30', title: 'Surugaya 駿河屋旗艦店', cat: 'shop', coords: [34.9749, 138.3849], query: '駿河屋 本店 静岡', desc: '模型、動漫、遊戲與二手挖寶天堂！', note: '' },
+          { id: 'd4-8', time: '17:30', title: 'UMIBOUZU Main Store', cat: 'food', coords: [34.9721, 138.3886], query: '海ぼうず 本店 静岡', desc: '靜岡在地人氣居酒屋（暫定晚餐）。', note: '' },
+          { id: 'd4-9', time: '18:30', title: '奎斯特清水酒店', cat: 'hotel', coords: [35.0238, 138.4876], query: 'ホテルクエスト清水', desc: '辦理入住靜岡清水區飯店。', note: '' },
         ],
       },
       {
         day: 5,
         date: '4/18（日）',
-        title: '三保之松原 → 箱根',
-        hotel: 'Dormy Inn Express Fujisan Gotemba',
+        title: '靜岡＆箱根',
+        hotel: 'Dormy Inn Express Fujisan Gotemba（御殿場）',
         items: [
-          { id: 'd5-1', time: '08:00', title: '飯店早餐', cat: 'food', coords: [35.0226, 138.4876], query: 'ホテルクエスト清水', desc: '享用早餐並整理退房。', note: '' },
-          { id: 'd5-2', time: '09:00', title: '三保之松原・神之道', cat: 'spot', coords: [34.9942, 138.5236], query: '三保の松原', desc: '世界文化遺產，7 公里松林海岸遠眺富士山（停 1H），接續走神之道至羽衣之松碑（30 分）。', note: '' },
-          { id: 'd5-3', time: '10:30', title: '出發往箱根（約 2 小時）', cat: 'drive', coords: [35.2036, 139.0246], query: '箱根町', desc: '開車前往蘆之湖畔。', note: '' },
-          { id: 'd5-4', time: '12:30', title: 'Bakery & Table 箱根', cat: 'food', coords: [35.2043, 139.0315], query: 'Bakery & Table Hakone', desc: '蘆之湖畔知名手工麵包咖啡廳，可邊泡足湯邊欣賞湖景。', note: '' },
-          { id: 'd5-5', time: '13:30', title: '箱根神社 海上鳥居（平和鳥居）', cat: 'spot', coords: [35.2048, 139.0252], query: '箱根神社', desc: '佇立在蘆之湖上的朱紅色大鳥居，箱根必訪地標（停留 1H）。', note: '拍照排隊人潮較多，建議抓緊時間。' },
-          { id: 'd5-6', time: '15:00', title: '箱根雕刻之森美術館', cat: 'spot', coords: [35.2448, 139.0513], query: '彫刻の森美術館', desc: '日本第一座戶外美術館，畢卡索館與彩色玻璃塔「鴻運交響雕塑」必看（停留 2H）。', note: '車程約 30 分鐘抵達停車場。' },
-          { id: 'd5-7', time: '18:00', title: '靜岡炭烤漢堡排 さわやか → MaxValu 超市', cat: 'food', coords: [35.2974, 138.9325], query: 'さわやか 御殿場インター店', desc: '靜岡限定超人氣拳頭漢堡排，飯後順道去 MaxValu 超市採買。', note: '御殿場分店非常熱門，記得先抽號碼牌！' },
-          { id: 'd5-8', time: '19:30', title: 'Dormy Inn Express Fujisan Gotemba', cat: 'hotel', coords: [35.2982, 138.9405], query: 'ドーミーインEXPRESS富士山御殿場', desc: '御殿場溫泉飯店入住，晚上還有免費拉麵宵夜！', note: '' },
+          { id: 'd5-1', time: '09:00', title: '三保之松原 & 神の道', cat: 'spot', coords: [34.9968, 138.5236], query: '三保の松原', desc: '欣賞羽衣之松與海岸富士山（停 1H），接著走訪名勝三保松原の碑與神の道（停 30 分）。', note: '10:30 出發往箱根（路程約 2H）' },
+          { id: 'd5-2', time: '12:30', title: 'Bakery & Table 箱根', cat: 'food', coords: [35.2036, 139.0273], query: 'Bakery & Table 箱根', desc: '蘆之湖畔超人氣手工麵包店，推薦米粉咖哩麵包與湖景足湯。', note: '13:30 吃飽出發' },
+          { id: 'd5-3', time: '13:30', title: '箱根神社 海上鳥居', cat: 'spot', coords: [35.2044, 139.0254], query: '箱根神社', desc: '蘆之湖必拍經典景點（停留 1H，含排隊拍照）。', note: '14:30 出發往雕刻之森（約 30 分）' },
+          { id: 'd5-4', time: '15:00', title: '箱根雕刻之森美術館', cat: 'spot', coords: [35.2446, 139.0512], query: '彫刻の森美術館', desc: '日本第一家戶外美術館，必逛「交響樂彩繪玻璃塔」與畢卡索館（停留 2H）。', note: '17:00 出發離開（約 1H）' },
+          { id: 'd5-5', time: '18:00', title: '靜岡炭烤漢堡排 さわやか & MaxValu', cat: 'food', coords: [35.2977, 138.9403], query: 'さわやか 御殿場', desc: '靜岡必吃傳奇炭烤漢堡排！餐後順便去 MaxValu 超市採買。', note: '建議提早抽號候位' },
+          { id: 'd5-6', time: '19:30', title: 'Dormy Inn Express Fujisan Gotemba', cat: 'hotel', coords: [35.3025, 138.9367], query: 'ドーミーインEXPRESS富士山御殿場', desc: '入住溫泉飯店，享受天然溫泉與免費宵夜拉麵！', note: '' },
         ],
       },
       {
         day: 6,
         date: '4/19（一）',
-        title: '箱根強羅・大涌谷 → 澀谷',
-        hotel: '澀谷住宿',
+        title: '箱根 → 澀谷',
+        hotel: '澀谷',
         items: [
-          { id: 'd6-1', time: '07:00', title: '飯店早餐', cat: 'food', coords: [35.2982, 138.9405], query: 'ドーミーインEXPRESS富士山御殿場', desc: '早餐供應時間 6:30–9:30（最後入場 9:00）。', note: '08:30 吃飽收行李，09:00 準時出發（開車 30 分）。' },
-          { id: 'd6-2', time: '09:30', title: '田むら銀かつ亭（先抽號）', cat: 'food', coords: [35.2504, 139.0480], query: '田むら銀かつ亭', desc: '09:30 提早開放現場抽號！招牌炸豆腐排老店（免費停車 10 位）。', note: '星期一營業：11:00–14:30、17:00–19:00。' },
-          { id: 'd6-3', time: '09:40', title: '箱根美術館', cat: 'spot', coords: [35.2498, 139.0456], query: '箱根美術館', desc: '欣賞日本古陶瓷與美麗苔庭（停留 1H｜營業 09:30–16:00）。', note: '' },
-          { id: 'd6-4', time: '10:50', title: '田むら銀かつ亭（用餐）', cat: 'food', coords: [35.2504, 139.0480], query: '田むら銀かつ亭', desc: '享用招牌「豆腐かつ煮」定食（預計用餐 1.5H）。', note: '' },
-          { id: 'd6-5', time: '12:30', title: '搭纜車 → 大涌谷', cat: 'spot', coords: [35.2426, 139.0195], query: '大涌谷', desc: '搭纜車 40 分鐘抵達地熱谷，品嚐名產「黑蛋」（停留 1H）。', note: '硫磺氣味較重，請留意自身狀況。' },
-          { id: 'd6-6', time: '15:00', title: '開車前往澀谷（停 EXPASA 海老名）', cat: 'drive', coords: [35.4243, 139.3879], query: 'EXPASA海老名 上り', desc: '車程約 3 小時，中途停靠超好逛的 EXPASA 海老名（上り）休息站 30 分鐘。', note: '海老名哈密瓜麵包非常有名！' },
-          { id: 'd6-7', time: '18:30', title: '澀谷飯店放行李', cat: 'hotel', coords: [35.6580, 139.7016], query: '渋谷', desc: '先將大件行李放進澀谷住宿（預留 30 分鐘）。', note: '' },
-          { id: 'd6-8', time: '19:00', title: 'Toyota 租車還車（中目黑衫首通）', cat: 'drive', coords: [35.6442, 139.6989], query: '中目黒 Toyota 租車', desc: '順利完成 6 天日本自駕旅程！', note: '還車前記得先加滿油並保留收據。' },
-          { id: 'd6-9', time: '19:30', title: '晚餐：AFURI 阿夫利拉麵', cat: 'food', coords: [35.6438, 139.6991], query: 'AFURI 中目黒', desc: '以清新柚子鹽拉麵聞名的人氣名店，為自駕之旅畫下完美句點！', note: '' },
+          { id: 'd6-1', time: '07:00', title: '飯店早餐', cat: 'food', coords: [35.3025, 138.9367], query: 'ドーミーインEXPRESS富士山御殿場', desc: '早餐時段 06:30–09:30（最後入場 09:00），08:30 收行李，09:00 開車出發（30 分）。', note: '' },
+          { id: 'd6-2', time: '09:30', title: '田むら銀かつ亭（抽號碼牌）', cat: 'food', coords: [35.2498, 139.0485], query: '田むら銀かつ亭', desc: '強羅炸豆腐排老店，09:30 提早開放抽號！週一營業 11:00–14:30、17:00–19:00。', note: '備有免費停車場 10 位' },
+          { id: 'd6-3', time: '09:40', title: '箱根美術館', cat: 'spot', coords: [35.2481, 139.0468], query: '箱根美術館', desc: '等待吃飯前的空檔逛美術館（停留 1H｜週一 09:30–16:00）。', note: '10:50 回田むら銀かつ亭用餐（約 1.5H）' },
+          { id: 'd6-4', time: '12:30', title: '箱根纜車 → 大涌谷溫泉黑蛋', cat: 'spot', coords: [35.2426, 139.0195], query: '大涌谷', desc: '搭纜車前往大涌谷（40 分），吃招牌溫泉黑蛋並欣賞地熱景觀（停 1H）。', note: '14:10 準備返回東京' },
+          { id: 'd6-5', time: '15:00', title: '開車往澀谷（停靠 EXPASA 海老名）', cat: 'drive', coords: [35.4265, 139.3831], query: 'EXPASA海老名 上り', desc: '車程約 3H，中途停靠日本最受歡迎的休息站 EXPASA 海老名（上行）休息 30 分鐘。', note: '推薦買哈密瓜麵包' },
+          { id: 'd6-6', time: '18:30', title: '澀谷飯店放行李 → 中目黑還車', cat: 'drive', coords: [35.6442, 139.6991], query: 'トヨタレンタカー 中目黒', desc: '18:30 先到澀谷飯店放行李（30 分），19:00 前往 Toyota 租車還車。', note: '記得加滿油再還車' },
+          { id: 'd6-7', time: '19:30', title: '晚餐：阿夫利 AFURI', cat: 'food', coords: [35.6580, 139.7016], query: 'AFURI 渋谷', desc: '用清爽香濃的柚子鹽拉麵為 6 天自駕旅行畫下完美句點！', note: '' },
         ],
       },
     ];
 
     // =========================================================================
-    // 4. WIKIPEDIA QUERY & HIGHLIGHTS MAP (null = skip Wiki, show clean fallback)
+    // 6. STATE & LOCALSTORAGE (Including Custom Edited Itinerary)
     // =========================================================================
-    const ITEM_WIKI_MAP = {
-      'd1-1': { wikiQuery: '臺中國際機場', highlights: ['#出發日', '#確認駕照譯本'] },
-      'd1-2': { wikiQuery: '成田国際空港', highlights: ['#入境出關', '#日本玄關'] },
-      'd1-3': { wikiQuery: '成田国際空港', highlights: ['#取車檢查', '#ETC設定'] },
-      'd1-4': { wikiQuery: null, highlights: ['#連住3晚', '#Booking已訂'] },
-      'd1-5': { wikiQuery: null, highlights: ['#招牌漢堡排', '#家庭食堂', '#在地人氣'] },
-      'd1-6': { wikiQuery: 'オギノ', highlights: ['#採買早餐', '#免費停車'] },
-      'd1-7': { wikiQuery: null, highlights: ['#早點休息', '#明日戰力'] },
-      'd2-3': { wikiQuery: '大石公園', highlights: ['#富士山絕景', '#花海打卡'] },
-      'd2-4': { wikiQuery: '河口湖', highlights: ['#湖畔散步', '#人潮較少'] },
-      'd2-5': { wikiQuery: null, highlights: ['#需預約(1/7)', '#現烤鰻魚飯'] },
-      'd2-6': { wikiQuery: '富士吉田市', highlights: ['#經典街景', '#注意來車'] },
-      'd2-7': { wikiQuery: '月江寺', highlights: ['#歷史古剎'] },
-      'd2-8': { wikiQuery: '新倉山浅間公園', highlights: ['#五重塔', '#富士山同框'] },
-      'd2-9': { wikiQuery: null, highlights: ['#手工麵包', '#在地點心'] },
-      'd2-10': { wikiQuery: 'ほうとう', highlights: ['#黃金餺飥', '#河口湖必吃'] },
-      'd3-3': { wikiQuery: null, highlights: ['#現烤草餅', '#排隊小吃'] },
-      'd3-4': { wikiQuery: '忍野八海', highlights: ['#湧泉奇景', '#世界遺產'] },
-      'd3-5': { wikiQuery: '山中湖花の都公園', highlights: ['#高原花海', '#富士山'] },
-      'd3-7': { wikiQuery: '山中湖', highlights: ['#逆富士', '#天鵝湖畔'] },
-      'd3-8': { wikiQuery: null, highlights: ['#森林系甜點', '#水果千層'] },
-      'd4-4': { wikiQuery: null, highlights: ['#需預約(2月)', '#靜岡美食'] },
-      'd4-5': { wikiQuery: '駿府城', highlights: ['#靜岡歷史', '#城郭散步'] },
-      'd4-6': { wikiQuery: '日本平夢テラス', highlights: ['#隈研吾設計', '#360度展望'] },
-      'd4-7': { wikiQuery: null, highlights: ['#靜岡茶寮', '#抹茶控必訪'] },
-      'd4-8': { wikiQuery: '駿河屋', highlights: ['#挖寶天堂', '#動漫模型'] },
-      'd4-9': { wikiQuery: '静岡おでん', highlights: ['#靜岡關東煮', '#在地居酒屋'] },
-      'd4-10': { wikiQuery: null, highlights: ['#靜岡住宿', '#近三保之松原'] },
-      'd5-2': { wikiQuery: '三保の松原', highlights: ['#世界文化遺產', '#神之道'] },
-      'd5-4': { wikiQuery: null, highlights: ['#蘆之湖畔', '#足湯麵包店'] },
-      'd5-5': { wikiQuery: '箱根神社', highlights: ['#海上鳥居', '#必拍地標'] },
-      'd5-6': { wikiQuery: '彫刻の森美術館', highlights: ['#戶外美術館', '#畢卡索館'] },
-      'd5-7': { wikiQuery: '炭焼きレストランさわやか', highlights: ['#靜岡限定', '#拳頭漢堡排'] },
-      'd5-8': { wikiQuery: null, highlights: ['#天然溫泉', '#免費宵夜拉麵'] },
-      'd6-1': { wikiQuery: null, highlights: ['#飯店早餐', '#最後入場09:00'] },
-      'd6-2': { wikiQuery: null, highlights: ['#09:30抽號', '#炸豆腐排老店'] },
-      'd6-3': { wikiQuery: '箱根美術館', highlights: ['#日本古陶瓷', '#苔庭絕景'] },
-      'd6-4': { wikiQuery: null, highlights: ['#豆腐かつ煮', '#免費停車10位'] },
-      'd6-5': { wikiQuery: '大涌谷', highlights: ['#地熱奇景', '#名產黑蛋'] },
-      'd6-6': { wikiQuery: '海老名サービスエリア', highlights: ['#必逛休息站', '#哈密瓜麵包'] },
-      'd6-9': { wikiQuery: 'AFURI', highlights: ['#柚子鹽拉麵', '#完美收尾'] },
-    };
+    const DEFAULT_TRIP_DATA = JSON.parse(JSON.stringify(TRIP_DATA));
+    try {
+      const savedTrip = localStorage.getItem('japan2027_trip_data');
+      if (savedTrip) {
+        const parsed = JSON.parse(savedTrip);
+        if (Array.isArray(parsed) && parsed.length === TRIP_DATA.length) {
+          TRIP_DATA.splice(0, TRIP_DATA.length, ...parsed);
+        }
+      }
+    } catch (e) {}
 
-    // =========================================================================
-    // 5. FOOD SPECIALTIES & RECOMMENDED DISHES
-    // =========================================================================
-    const FOOD_RECS = {
-      'd1-5': {
-        specialty: '河口湖當地超人氣溫馨家庭洋食食堂，份量實在、鐵板香氣十足。',
-        picks: ['• 招牌鐵板漢堡排定食', '• 綜合炸物拼盤（炸蝦／豬排）', '• 薑汁燒肉定食'],
-      },
-      'd3-9': {
-        specialty: '二訪首選！現煎多汁漢堡排配上特製醬汁，白飯超下飯。',
-        picks: ['• 起司漢堡排', '• 炸牡蠣／炸雞排定食', '• 鐵板牛排'],
-      },
-      'd2-5': {
-        specialty: '精緻現烤鰻魚飯專門店，外皮微焦酥脆、肉質細緻軟嫩。',
-        picks: ['• 鰻魚重（上／特上）', '• 鰻魚三吃（ひつまぶし）', '• 烤鰻魚肝'],
-      },
-      'd2-9': {
-        specialty: '在地人喜愛的溫馨手工烘焙坊，每日新鮮出爐。',
-        picks: ['• 現烤鹽可頌', '• 紅豆奶油法國麵包', '• 當季限定丹麥酥'],
-      },
-      'd2-10': {
-        specialty: '榮獲黃金餺飥大賽三連霸的河口湖名店，南瓜味噌湯頭濃郁甘甜。',
-        picks: ['• 黃金餺飥（豬肉／辛口）', '• 富士山麓馬肉刺身', '• 炸雞塊'],
-      },
-      'd3-3': {
-        specialty: '忍野八海必吃現烤草餅老店，艾草香氣撲鼻、外脆內 Q。',
-        picks: ['• 現烤草餅（紅豆內餡）', '• 醬油烤團子', '• 熱茶組合'],
-      },
-      'd3-8': {
-        specialty: '山中湖森林系人氣咖啡廳，蛋糕櫃每天都有豐富的水果派與千層。',
-        picks: ['• 季節水果千層蛋糕', '• 蘋果派（Apple Pie）', '• 紅茶／手沖咖啡'],
-      },
-      'd4-7': {
-        specialty: '靜岡頂級茶莊直營茶寮，能品嚐到濃郁回甘的現刷靜岡抹茶與煎茶。',
-        picks: ['• 濃茶聖代／抹茶提拉米蘇', '• 靜岡嚴選深蒸煎茶', '• 季節和菓子套餐'],
-      },
-      'd4-9': {
-        specialty: '靜岡車站周邊代表性老字號，招牌是燉煮入味的「靜岡黑湯關東煮」。',
-        picks: ['• 靜岡黑湯關東煮拼盤（必加魚粉與海苔粉）', '• 黑半片（黒はんぺん）', '• 富士宮炒麵'],
-      },
-      'd5-4': {
-        specialty: '蘆之湖畔景觀烘焙坊，1 樓提供戶外足湯席，邊泡腳邊看湖景超享受。',
-        picks: ['• 米粉咖哩麵包（現炸人氣王）', '• 丹麥水果塔', '• 煙燻鮭魚三明治'],
-      },
-      'd5-7': {
-        specialty: '靜岡限定排隊神店！店員在桌邊將 100% 牛肉拳頭漢堡排對切壓煎，滋滋作響。',
-        picks: ['• 拳頭漢堡排（げんこつハンバーグ，建議洋蔥醬）', '• 炭烤牛排', '• 季節濃湯'],
-      },
-      'd6-2': {
-        specialty: '箱根強羅百年老字號，以獨家「豆腐かつ煮」聞名。建議 09:30 準時抽號。',
-        picks: ['• 豆腐かつ煮定食（炸豆腐排煮）', '• 里肌肉炸豬排定食', '• 生魚片小菜'],
-      },
-      'd6-4': {
-        specialty: '將手工豆腐夾入絞肉裹粉酥炸，再用甘甜高湯與半熟蛋燉煮，口感滑嫩驚艷。',
-        picks: ['• 招牌豆腐かつ煮定食', '• 炸蝦定食', '• 冰鎮豆腐'],
-      },
-      'd6-9': {
-        specialty: '東京超人氣清爽系拉麵，雞骨高湯結合天然柚子汁，喝起來完全不膩口。',
-        picks: ['• 柚子鹽拉麵（清爽招牌）', '• 柚子醬油拉麵', '• 炙燒叉燒飯'],
-      },
-    };
+    function saveTripData() {
+      try {
+        localStorage.setItem('japan2027_trip_data', JSON.stringify(TRIP_DATA));
+      } catch (e) {}
+      updateProgressUI();
+      renderTimeline();
+      renderMapForDay(currentDay);
+    }
 
-    // =========================================================================
-    // 6. STATE & LOCALSTORAGE
-    // =========================================================================
+    function copyTripDataJSON() {
+      const jsonStr = JSON.stringify(TRIP_DATA, null, 2);
+      const temp = document.createElement('textarea');
+      temp.value = jsonStr;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('✅ 已複製最新行程資料！可貼給 AI 或 GitHub 覆蓋');
+      } catch (err) {
+        showToast('無法自動複製，請手動複製');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function resetTripDataToDefault() {
+      try {
+        localStorage.removeItem('japan2027_trip_data');
+      } catch (e) {}
+      TRIP_DATA.splice(0, TRIP_DATA.length, ...JSON.parse(JSON.stringify(DEFAULT_TRIP_DATA)));
+      updateProgressUI();
+      renderTimeline();
+      renderMapForDay(currentDay);
+      showToast('已還原為預設行程');
+    }
+
     let currentDay = 1; // 1..6 or 'overview'
     let completedSet = new Set();
     try {
@@ -760,8 +832,23 @@
             <span>🏨</span>
             <span>住宿：${dayData.hotel}</span>
           </p>
+          <div class="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-white/20">
+            <button id="btn-add-item" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white text-fuji hover:bg-white/90 transition shadow-sm">
+              ➕ 新增行程
+            </button>
+            <button id="btn-copy-trip" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white transition">
+              📤 複製修改後的行程資料
+            </button>
+            <button id="btn-reset-trip" class="text-[11px] font-semibold px-2 py-1 rounded-xl text-white/80 hover:text-white hover:underline transition ml-auto">
+              還原預設
+            </button>
+          </div>
         </div>
       `;
+
+      document.getElementById('btn-add-item').onclick = () => openEditModal(null, dayData.day);
+      document.getElementById('btn-copy-trip').onclick = () => copyTripDataJSON();
+      document.getElementById('btn-reset-trip').onclick = () => resetTripDataToDefault();
 
       dayData.items.forEach((item) => {
         const meta = CAT_META[item.cat] || CAT_META.spot;
@@ -791,6 +878,9 @@
                 <button class="text-[11px] font-semibold px-2.5 py-1 rounded-xl text-stone-500 hover:text-fuji transition" data-fly="${item.id}">
                   📍 定位地圖
                 </button>
+                <button class="text-[11px] font-semibold px-2.5 py-1 rounded-xl text-stone-500 hover:text-persimmon transition ml-auto" data-edit="${item.id}">
+                  ✏️ 編輯
+                </button>
               </div>
             </div>
           </div>
@@ -813,9 +903,116 @@
           focusOnMap(item.coords);
         };
 
+        card.querySelector('[data-edit]').onclick = (e) => {
+          e.stopPropagation();
+          openEditModal(item, dayData.day);
+        };
+
         listEl.appendChild(card);
       });
     }
+
+    // =========================================================================
+    // 8.5 EDIT / ADD ITINERARY MODAL LOGIC
+    // =========================================================================
+    let editingTargetDay = 1;
+    let editingItemId = null;
+
+    function openEditModal(item, dayNum) {
+      editingTargetDay = dayNum;
+      editingItemId = item ? item.id : null;
+
+      const modal = document.getElementById('edit-modal');
+      const titleEl = document.getElementById('edit-modal-title');
+      const delBtn = document.getElementById('edit-delete-btn');
+
+      if (item) {
+        titleEl.textContent = `✏️ 編輯行程（Day ${dayNum}）`;
+        document.getElementById('edit-time').value = item.time || '';
+        document.getElementById('edit-cat').value = item.cat || 'spot';
+        document.getElementById('edit-title').value = item.title || '';
+        document.getElementById('edit-desc').value = item.desc || '';
+        document.getElementById('edit-note').value = item.note || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        titleEl.textContent = `➕ 新增行程（Day ${dayNum}）`;
+        document.getElementById('edit-time').value = '12:00';
+        document.getElementById('edit-cat').value = 'spot';
+        document.getElementById('edit-title').value = '';
+        document.getElementById('edit-desc').value = '';
+        document.getElementById('edit-note').value = '';
+        delBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('edit-modal-close').onclick = closeEditModal;
+    document.getElementById('edit-cancel-btn').onclick = closeEditModal;
+    document.getElementById('edit-modal').onclick = (e) => {
+      if (e.target.id === 'edit-modal') closeEditModal();
+    };
+
+    document.getElementById('edit-delete-btn').onclick = () => {
+      if (!editingItemId) return;
+      const dayObj = TRIP_DATA.find((d) => d.day === editingTargetDay);
+      if (dayObj) {
+        dayObj.items = dayObj.items.filter((it) => it.id !== editingItemId);
+        completedSet.delete(editingItemId);
+        saveCompleted();
+        saveTripData();
+        showToast('已刪除該行程');
+      }
+      closeEditModal();
+    };
+
+    document.getElementById('edit-form').onsubmit = (e) => {
+      e.preventDefault();
+      const dayObj = TRIP_DATA.find((d) => d.day === editingTargetDay);
+      if (!dayObj) return;
+
+      const time = document.getElementById('edit-time').value.trim();
+      const cat = document.getElementById('edit-cat').value;
+      const title = document.getElementById('edit-title').value.trim();
+      const desc = document.getElementById('edit-desc').value.trim();
+      const note = document.getElementById('edit-note').value.trim();
+
+      if (editingItemId) {
+        const target = dayObj.items.find((it) => it.id === editingItemId);
+        if (target) {
+          target.time = time;
+          target.cat = cat;
+          target.title = title;
+          target.query = title;
+          target.desc = desc;
+          target.note = note;
+        }
+        showToast('已儲存修改');
+      } else {
+        const fallbackCoords = dayObj.items.length > 0 ? dayObj.items[dayObj.items.length - 1].coords : [35.4981, 138.7695];
+        dayObj.items.push({
+          id: `custom-${Date.now()}`,
+          time,
+          title,
+          cat,
+          coords: [...fallbackCoords],
+          query: title,
+          desc,
+          note,
+        });
+        showToast('已新增行程');
+      }
+
+      saveTripData();
+      closeEditModal();
+    };
 
     // =========================================================================
     // 9. MODAL LOGIC (Hero Image, Wikipedia API, Food Recs, Click to Google Maps)
