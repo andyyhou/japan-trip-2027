@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 日本自駕旅遊行程手冊｜河口湖・靜岡・箱根・澀谷</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F5',
+            fuji: '#1E3A5F',
+            sakura: '#E8A0BF',
+            matcha: '#6B8E6B',
+            persimmon: '#E07A5F',
+            ink: '#2B2D42',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #2B2D42;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    .shimmer-bg {
+      background: linear-gradient(90deg, #1E3A5F 25%, #2b4e7c 50%, #1E3A5F 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    /* Custom scrollbar for timeline */
+    .timeline-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .timeline-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .timeline-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(30, 58, 95, 0.2);
+      border-radius: 9999px;
+    }
+    #map {
+      z-index: 10;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      font-size: 14px;
+      color: #fff;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+    }
+    .custom-marker:hover {
+      transform: scale(1.18);
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 px-4 py-3 shrink-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-fuji text-white flex items-center justify-center text-lg shadow-sm">🗻</div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-fuji leading-tight">2027 日本自駕旅遊手冊</h1>
+            <p class="text-[11px] sm:text-xs text-stone-500">04/14 – 04/19｜河口湖・靜岡・箱根・澀谷</p>
+          </div>
+        </div>
+        <!-- Mobile Progress Pill -->
+        <div id="mobile-progress" class="sm:hidden text-xs font-semibold bg-fuji/10 text-fuji px-2.5 py-1 rounded-full">
+          0 / 0
+        </div>
+      </div>
+
+      <!-- Day Tabs & Desktop Progress -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+        <div id="day-tabs" class="flex items-center gap-1.5 shrink-0"></div>
+        <div id="desktop-progress" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold bg-fuji/10 text-fuji px-3 py-1.5 rounded-full shrink-0 ml-2">
+          <span>已完成</span>
+          <span id="progress-text">0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile View Toggle (Timeline / Map) -->
+    <div class="lg:hidden mt-2 flex bg-stone-100 p-1 rounded-xl">
+      <button id="btn-view-list" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white text-fuji shadow-sm transition">
+        📋 行程時間軸
+      </button>
+      <button id="btn-view-map" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-stone-500 transition">
+        🗺️ 對照地圖
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content: Split View on Desktop -->
+  <main class="flex-1 flex overflow-hidden relative max-w-7xl w-full mx-auto">
+
+    <!-- Left Panel: Timeline / Overview -->
+    <section id="panel-list" class="w-full lg:w-[46%] xl:w-[42%] h-full overflow-y-auto timeline-scroll px-4 py-4 space-y-4">
+      <!-- Dynamic Day Header / Summary Card -->
+      <div id="day-summary-card"></div>
+      <!-- Timeline Items -->
+      <div id="timeline-container" class="space-y-3 pb-10"></div>
+    </section>
+
+    <!-- Right Panel: Interactive Leaflet Map -->
+    <section id="panel-map" class="hidden lg:block w-full lg:w-[54%] xl:w-[58%] h-full relative border-l border-stone-200/80">
+      <div id="map" class="w-full h-full"></div>
+
+      <!-- Map Overlay Legend / Route Toggle -->
+      <div id="map-overlay" class="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-xs bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-stone-200/80 p-3 z-20">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-fuji">🗺️ 自駕路線圖層</span>
+          <button id="btn-fit-bounds" class="text-[11px] font-semibold text-persimmon hover:underline">縮放至全路線</button>
+        </div>
+        <div id="route-toggles" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detail Modal (Card Popup) -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-[fadeIn_0.2s_ease-out]">
+
+      <!-- Modal Visual Header: 240px Hero Image with Shimmer & Gradient Overlay -->
+      <div id="modal-hero" class="relative h-[230px] shrink-0 overflow-hidden bg-[#1E3A5F] cursor-pointer group" title="點擊開啟 Google 地圖查看真實照片">
+        <!-- Shimmer placeholder while loading -->
+        <div id="modal-shimmer" class="absolute inset-0 shimmer-bg z-0"></div>
+        <!-- Real photo fetched from Wikipedia API or Fallback -->
+        <img id="modal-hero-img" src="" alt="" class="absolute inset-0 w-full h-full object-cover z-10 opacity-0 transition-all duration-500 group-hover:scale-105" />
+        <!-- Soft dark bottom gradient for crystal clear white text -->
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/30 z-20 pointer-events-none"></div>
+
+        <!-- Source badge (top-left) -->
+        <div id="modal-source-badge" class="absolute top-3 left-3 z-30 bg-black/50 backdrop-blur-md text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+          載入圖片中...
+        </div>
+
+        <!-- Close button (top-right) -->
+        <button id="modal-close" class="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center text-sm transition" aria-label="關閉">
+          ✕
+        </button>
+
+        <!-- Title & Time on Hero -->
+        <div class="absolute bottom-3 left-4 right-4 z-30 pointer-events-none">
+          <div id="modal-cat-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/90 text-fuji mb-1.5 shadow-sm">
+            📍 景點
+          </div>
+          <h2 id="modal-title" class="text-lg sm:text-xl font-bold text-white leading-snug drop-shadow">景點名稱</h2>
+          <p id="modal-time" class="text-xs text-white/90 mt-0.5">預計時間：--:--</p>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+        <!-- Highlights Pills -->
+        <div id="modal-highlights" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Description -->
+        <p id="modal-desc" class="text-sm text-stone-700 leading-relaxed"></p>
+
+        <!-- Wikipedia live summary (if available) -->
+        <div id="modal-wiki-box" class="hidden bg-sky-50 border border-sky-100 rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-sky-900">📖 景點百科摘要</span>
+            <a id="modal-wiki-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-700 hover:underline">閱讀更多 ↗</a>
+          </div>
+          <p id="modal-wiki-text" class="text-xs text-sky-800/90 leading-relaxed"></p>
+        </div>
+
+        <!-- Food Recommendations & Specialty Box (Only for Food / Dessert) -->
+        <div id="modal-food-box" class="hidden bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5">
+          <div class="text-xs font-bold text-amber-900 mb-1.5 flex items-center gap-1.5">
+            <span>🍽️</span>
+            <span>本店特色與必點推薦</span>
+          </div>
+          <p id="modal-food-specialty" class="text-xs text-amber-900/90 mb-2 leading-relaxed"></p>
+          <ul id="modal-food-picks" class="space-y-1 text-xs text-amber-950 font-medium"></ul>
+        </div>
+
+        <!-- Trip Note Box -->
+        <div id="modal-note-box" class="bg-paper border border-stone-200/80 rounded-2xl p-3">
+          <div class="text-xs font-bold text-fuji mb-1">📝 行程備註與貼心提醒</div>
+          <p id="modal-note" class="text-xs text-stone-600 leading-relaxed"></p>
+        </div>
+
+        <!-- Coords & Copy Keyword -->
+        <div class="flex items-center justify-between text-[11px] text-stone-400 pt-1">
+          <span id="modal-coords">座標：--</span>
+          <button id="modal-copy-btn" class="text-fuji font-semibold hover:underline flex items-center gap-1">
+            📋 複製關鍵字
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Footer: 3 Quick Action Buttons -->
+      <div class="p-3.5 border-t border-stone-100 bg-stone-50/70 grid grid-cols-3 gap-2 shrink-0">
+        <a id="modal-img-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-sakura/25 hover:bg-sakura/40 text-ink text-xs font-bold transition text-center">
+          🔍 Google 圖片
+        </a>
+        <a id="modal-review-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-matcha/20 hover:bg-matcha/35 text-ink text-xs font-bold transition text-center">
+          🗺️ 評論/資訊
+        </a>
+        <a id="modal-map-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-fuji hover:bg-fuji/90 text-white text-xs font-bold transition text-center shadow-sm">
+          📍 地圖導航
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-ink text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    已複製關鍵字
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. FALLBACK IMAGES (Clean category-matched SVG/URL placeholders)
+    // =========================================================================
+    const FALLBACK_IMAGES = {
+      hotel: 'https://placehold.co/800x480/1E3A5F/FFFFFF?text=Hotel+%26+Stay',
+      food: 'https://placehold.co/800x480/E07A5F/FFFFFF?text=Japanese+Dining',
+      dessert: 'https://placehold.co/800x480/E8A0BF/2B2D42?text=Cafe+%26+Sweets',
+      spot: 'https://placehold.co/800x480/6B8E6B/FFFFFF?text=Scenic+Spot',
+      drive: 'https://placehold.co/800x480/4A5568/FFFFFF?text=Road+Trip',
+      shop: 'https://placehold.co/800x480/D97706/FFFFFF?text=Shopping+%26+Market',
+    };
+
+    const CAT_META = {
+      spot: { icon: '📸', label: '景點', color: '#6B8E6B' },
+      food: { icon: '🍗', label: '美食', color: '#E07A5F' },
+      dessert: { icon: '🍰', label: '甜點', color: '#E8A0BF' },
+      hotel: { icon: '🏨', label: '住宿', color: '#1E3A5F' },
+      drive: { icon: '🏎️', label: '移動', color: '#64748B' },
+      shop: { icon: '🛒', label: '採買', color: '#D97706' },
+    };
+
+    const DAY_COLORS = {
+      1: '#1E3A5F',
+      2: '#6B8E6B',
+      3: '#0284C7',
+      4: '#D97706',
+      5: '#E07A5F',
+      6: '#7C3AED',
+    };
+
+    // =========================================================================
+    // 2. RESERVATION ALERTS & BACKUP SPOTS
+    // =========================================================================
+    const RESERVATION_ALERTS = [
+      { day: 'Day 2 (4/15)', item: '鰻魚 JAPANESE UNAGI YOSAKURA Fujisan', note: '需預約（1/7 開放預約）' },
+      { day: 'Day 4 (4/17)', item: 'Kirigane（靜岡）', note: '需預約（2 月開放預約）' },
+      { day: 'Day 6 (4/19)', item: '田むら銀かつ亭 炸豆腐排', note: '09:30 提早開放現場抽號（11:00–14:30、17:00–19:00）' },
+      { day: 'Day 6 (4/19)', item: 'Toyota 租車還車（中目黑衫首通）', note: '預留 19:00 準時還車' },
+    ];
+
+    const BACKUP_SPOTS = [
+      {
+        id: 'bk-1',
+        title: '久保田一竹美術館',
+        cat: 'spot',
+        coords: [35.5293, 138.7495],
+        query: '久保田一竹美術館',
+        desc: '展示已故染織大師久保田一竹的「辻が花」和服藝術，庭園與建築極具特色。',
+        note: '河口湖備案景點，距離大石公園車程約 10 分鐘。',
+      },
+      {
+        id: 'bk-2',
+        title: '木之花美術館',
+        cat: 'spot',
+        coords: [35.5245, 138.7582],
+        query: '木ノ花美術館 河口湖',
+        desc: '以「達洋貓（Dayan）」為主題的繪本美術館，外觀彷彿歐洲童話小屋。',
+        note: '河口湖備案景點，附設咖啡廳與紀念品店。',
+      },
+      {
+        id: 'bk-3',
+        title: '河口湖音樂之森美術館',
+        cat: 'spot',
+        coords: [35.5236, 138.7615],
+        query: '河口湖音楽と森の美術館',
+        desc: '歐洲風情庭園與古董音樂盒演奏廳，晴天時可隔著湖景眺望富士山。',
+        note: '河口湖備案景點，適合雨天或想放慢步調時造訪。',
+      },
+    ];
+
+    // =========================================================================
+    // 3. ITINERARY DATA (Day 1 - Day 6)
+    // =========================================================================
+    const TRIP_DATA = [
+      {
+        day: 1,
+        date: '4/14（三）',
+        title: '機場 → 富士山河口湖',
+        hotel: '富士山 Ginkgo House ギンコハウス（booking，11,124）',
+        items: [
+          { id: 'd1-1', time: '09:30', title: '台中機場出發', cat: 'drive', coords: [24.2647, 120.6206], query: '臺中國際機場', desc: '準備出發前往日本！', note: '記得攜帶台灣駕照正本與日文譯本。' },
+          { id: 'd1-2', time: '14:00', title: '抵達成田機場', cat: 'drive', coords: [35.7720, 140.3929], query: '成田國際機場', desc: '15:00 出關（預留 1 小時）。', note: '可先領取網卡或開通 eSIM。' },
+          { id: 'd1-3', time: '15:30', title: '租車取車', cat: 'drive', coords: [35.7720, 140.3929], query: '成田機場 租車', desc: '預計取車手續 0.5 小時，隨後開車前往河口湖。', note: '確認 ETC 卡、車身傷痕拍照紀錄與導航語言。' },
+          { id: 'd1-4', time: '18:00', title: '富士山 Ginkgo House ギンコハウス', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: 'Day 1–Day 3 連續入住三晚的河口湖住宿，先辦理入住並稍微整理行李。', note: 'Booking 已訂（11,124）。' },
+          { id: 'd1-5', time: '18:30', title: '家庭食堂 Grill Akasaka', cat: 'food', coords: [35.4926, 138.7662], query: 'Grill Akasaka 富士吉田', desc: '河口湖當地超人氣溫馨家庭食堂，招牌漢堡排、炸物與鐵板料理份量十足。', note: '抵達河口湖第一餐，好好補充體力！' },
+          { id: 'd1-6', time: '19:30', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '富士吉田大型在地超市，生鮮、熟食、水果、零食選擇豐富。', note: '採買隔天早餐與飲品。' },
+          { id: 'd1-7', time: '20:30', title: '回飯店洗洗睡喔', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '第一天舟車勞頓，早點休息為明天儲備戰力！', note: '' },
+        ],
+      },
+      {
+        day: 2,
+        date: '4/15（四）',
+        title: '富士山河口湖經典日',
+        hotel: '富士山 Ginkgo House ギンコハウス（booking）',
+        items: [
+          { id: 'd2-1', time: '08:00', title: '超市早餐', cat: 'food', coords: [35.4981, 138.7695], query: '河口湖', desc: '享用前一天在 Ogino 超市買的早餐。', note: '' },
+          { id: 'd2-2', time: '09:00', title: '出門開車（20 分鐘）', cat: 'drive', coords: [35.5105, 138.7620], query: '河口湖大橋', desc: '前往河口湖北岸的大石公園。', note: '' },
+          { id: 'd2-3', time: '09:30', title: '大石公園', cat: 'spot', coords: [35.5226, 138.7453], query: '大石公園 河口湖', desc: '河口湖最經典的富士山拍攝點，四季花卉搭配富士山絕景（停留 1H）。', note: '免費停車，現場有伴手禮館與霜淇淋。' },
+          { id: 'd2-4', time: '10:30', title: '古賀政男記念公園', cat: 'spot', coords: [35.5162, 138.7699], query: '古賀政男記念公園', desc: '沿著河口湖畔的靜謐公園，人潮較少，適合悠閒散步拍照（停留 1H）。', note: '' },
+          { id: 'd2-5', time: '12:00', title: '鰻魚 JAPANESE UNAGI YOSAKURA Fujisan', cat: 'food', coords: [35.4950, 138.7680], query: 'JAPANESE UNAGI YOSAKURA Fujisan', desc: '人氣現烤鰻魚飯專門店，精緻美味。', note: '⚠️ 需預約（記得 1/7 預約）！' },
+          { id: 'd2-6', time: '13:30', title: 'Honcho 2-chome 商店街（日川時計店）', cat: 'spot', coords: [35.4922, 138.8035], query: 'Honcho 2-chome Shopping District Fujiyoshida', desc: '經典的復古商店街街景，盡頭就是巨大富士山（停留 30 分）。', note: '拍照時請務必注意往來車輛與行人安全。' },
+          { id: 'd2-7', time: '14:00', title: '月江寺', cat: 'spot', coords: [35.4945, 138.8021], query: '月江寺 富士吉田', desc: '富士吉田歷史悠久的古剎，清幽莊嚴。', note: '' },
+          { id: 'd2-8', time: '14:30', title: '新倉富士淺間神社', cat: 'spot', coords: [35.5013, 138.8012], query: '新倉山浅間公園', desc: '著名的五重塔、櫻花與富士山同框絕景（停留 1.5H）。', note: '需爬約 398 階樓梯，建議穿好走的鞋子。' },
+          { id: 'd2-9', time: '16:00', title: '小麦工房 木馬', cat: 'dessert', coords: [35.4900, 138.7890], query: '小麦工房 木馬 富士吉田', desc: '在地人喜愛的溫馨手工麵包與點心坊。', note: '' },
+          { id: 'd2-10', time: '17:00', title: '餺飥藏 步成 河口湖店', cat: 'food', coords: [35.4978, 138.7615], query: 'ほうとう蔵 歩成 河口湖店', desc: '河口湖必吃黃金餺飥（南瓜味噌寬麵），店內建築氣派寬敞。', note: '備選：Nikonan。' },
+          { id: 'd2-11', time: '18:30', title: 'Q-STA（富士山車站）', cat: 'shop', coords: [35.4876, 138.7959], query: 'Q-STA 富士山駅', desc: '富士山車站共構商場，買紀念品順便幫老弟填飽肚子。', note: '' },
+          { id: 'd2-12', time: '19:00', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '採買隔天早餐與青菜。', note: '' },
+          { id: 'd2-13', time: '19:30', title: '回飯店休息', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '返回 Ginkgo House 休息。', note: '' },
+        ],
+      },
+      {
+        day: 3,
+        date: '4/16（五）',
+        title: '忍野八海・山中湖環湖',
+        hotel: '富士山 Ginkgo House ギンコハウス（booking）',
+        items: [
+          { id: 'd3-1', time: '08:00', title: '7-11 早餐', cat: 'food', coords: [35.4981, 138.7695], query: '7-Eleven 河口湖', desc: '快速便利的超商早餐。', note: '' },
+          { id: 'd3-2', time: '09:00', title: '出門開車', cat: 'drive', coords: [35.4750, 138.8150], query: '忍野村', desc: '出發前往忍野八海。', note: '' },
+          { id: 'd3-3', time: '09:30', title: '渡辺食品', cat: 'food', coords: [35.4602, 138.8325], query: '渡辺食品 忍野八海', desc: '忍野八海知名現烤草餅與小吃老店（歐規敲🐢）。', note: '現烤熱騰騰最美味！' },
+          { id: 'd3-4', time: '10:00', title: '忍野八海 & 角屋豆富店', cat: 'spot', coords: [35.4604, 138.8329], query: '忍野八海', desc: '由富士山雪水湧出的八座清澈泉池，周邊還有角屋豆富店可品嚐豆腐。', note: '湧池水質極為清澈。' },
+          { id: 'd3-5', time: '11:00', title: '山中湖花都公園', cat: 'spot', coords: [35.4326, 138.8442], query: '山中湖花の都公園', desc: '廣闊高原花海配上富士山雄姿，非常適合拍照。', note: '' },
+          { id: 'd3-6', time: '11:30', title: 'sendeya', cat: 'food', coords: [35.4250, 138.8650], query: 'sendeya 山中湖', desc: '山中湖畔特色餐點休憩。', note: '' },
+          { id: 'd3-7', time: '13:00', title: '長池親水公園 → 平野之濱 → Kirara', cat: 'spot', coords: [35.4191, 138.8758], query: '山中湖 長池親水公園', desc: '沿著山中湖北岸一路拍逆富士與天鵝，最後抵達山中湖交流廣場 Kirara。', note: '天氣好時湖面倒影超美！' },
+          { id: 'd3-8', time: '15:30', title: 'Paper Moon', cat: 'dessert', coords: [35.4215, 138.8780], query: 'Paper Moon 山中湖', desc: '山中湖森林系超人氣甜點咖啡廳（開車約 20 分鐘）。', note: '招牌水果千層蛋糕常提早售完。' },
+          { id: 'd3-9', time: '16:30', title: '家庭食堂 Grill Akasaka', cat: 'food', coords: [35.4926, 138.7662], query: 'Grill Akasaka 富士吉田', desc: '好吃到二訪！晚餐繼續享用份量十足的鐵板漢堡排。', note: '' },
+          { id: 'd3-10', time: '18:00', title: '超市 Ogino Fujiyoshida', cat: 'shop', coords: [35.4908, 138.7845], query: 'Ogino Fujiyoshida', desc: '採買隔天早餐。', note: '' },
+          { id: 'd3-11', time: '19:30', title: '回飯店休息', cat: 'hotel', coords: [35.4981, 138.7695], query: '富士山 Ginkgo House ギンコハウス', desc: '河口湖最後一晚，記得整理行李。', note: '' },
+        ],
+      },
+      {
+        day: 4,
+        date: '4/17（六）',
+        title: '河口湖 → 靜岡',
+        hotel: '奎斯特清水酒店（靜岡）',
+        items: [
+          { id: 'd4-1', time: '08:00', title: '超市早餐', cat: 'food', coords: [35.4981, 138.7695], query: '河口湖', desc: '享用早餐並辦理退房。', note: '' },
+          { id: 'd4-2', time: '09:00', title: '往靜岡出發（約 2 小時）', cat: 'drive', coords: [35.2000, 138.6000], query: '靜岡市', desc: '一路向南開往靜岡市區。', note: '沿途可欣賞不同角度的富士山。' },
+          { id: 'd4-3', time: '11:30', title: 'Park One Takajo Parking Lot', cat: 'drive', coords: [34.9765, 138.3910], query: 'Park One Takajo Parking Lot Shizuoka', desc: '靜岡市鷹匠地區停車場。', note: '' },
+          { id: 'd4-4', time: '11:30', title: 'Kirigane（靜岡）', cat: 'food', coords: [34.9769, 138.3918], query: 'Kirigane Shizuoka', desc: '靜岡知名預約制人氣餐廳。', note: '⚠️ 需預約（記得 2 月預約）！' },
+          { id: 'd4-5', time: '13:30', title: '一之門', cat: 'spot', coords: [34.9754, 138.3831], query: '駿府城公園 一之門', desc: '靜岡代表性的歷史城郭景點。', note: '' },
+          { id: 'd4-6', time: '14:30', title: '日本平夢陽台・Garden Lounge', cat: 'spot', coords: [34.9739, 138.4660], query: '日本平夢テラス', desc: '由隈研吾設計的 360 度觀景台，遠眺清水港與富士山。', note: '免費入場，風景極佳。' },
+          { id: 'd4-7', time: '15:30', title: '日本茶 KIMIKURA 茶寮', cat: 'dessert', coords: [34.9718, 138.3845], query: '日本茶きみくら 茶寮', desc: '靜岡知名抹茶與日本茶專門店，茶點與空間質感滿分。', note: '' },
+          { id: 'd4-8', time: '16:30', title: '駿河屋總本店 Surugaya Bldg.', cat: 'shop', coords: [34.9742, 138.3870], query: '駿河屋本店 静岡', desc: '動漫模型、公仔與二手挖寶天堂！', note: '' },
+          { id: 'd4-9', time: '17:30', title: 'UMIBOUZU Main Store（暫定）', cat: 'food', coords: [34.9712, 138.3888], query: '海ぼうず 本店 静岡', desc: '靜岡關東煮與在地居酒屋代表老店。', note: '暫定晚餐，可體驗靜岡黑湯關東煮。' },
+          { id: 'd4-10', time: '18:30', title: '奎斯特清水酒店', cat: 'hotel', coords: [35.0226, 138.4876], query: 'ホテルクエスト清水', desc: '抵達清水住宿辦理入住。', note: '' },
+        ],
+      },
+      {
+        day: 5,
+        date: '4/18（日）',
+        title: '三保之松原 → 箱根',
+        hotel: 'Dormy Inn Express Fujisan Gotemba',
+        items: [
+          { id: 'd5-1', time: '08:00', title: '飯店早餐', cat: 'food', coords: [35.0226, 138.4876], query: 'ホテルクエスト清水', desc: '享用早餐並整理退房。', note: '' },
+          { id: 'd5-2', time: '09:00', title: '三保之松原・神之道', cat: 'spot', coords: [34.9942, 138.5236], query: '三保の松原', desc: '世界文化遺產，7 公里松林海岸遠眺富士山（停 1H），接續走神之道至羽衣之松碑（30 分）。', note: '' },
+          { id: 'd5-3', time: '10:30', title: '出發往箱根（約 2 小時）', cat: 'drive', coords: [35.2036, 139.0246], query: '箱根町', desc: '開車前往蘆之湖畔。', note: '' },
+          { id: 'd5-4', time: '12:30', title: 'Bakery & Table 箱根', cat: 'food', coords: [35.2043, 139.0315], query: 'Bakery & Table Hakone', desc: '蘆之湖畔知名手工麵包咖啡廳，可邊泡足湯邊欣賞湖景。', note: '' },
+          { id: 'd5-5', time: '13:30', title: '箱根神社 海上鳥居（平和鳥居）', cat: 'spot', coords: [35.2048, 139.0252], query: '箱根神社', desc: '佇立在蘆之湖上的朱紅色大鳥居，箱根必訪地標（停留 1H）。', note: '拍照排隊人潮較多，建議抓緊時間。' },
+          { id: 'd5-6', time: '15:00', title: '箱根雕刻之森美術館', cat: 'spot', coords: [35.2448, 139.0513], query: '彫刻の森美術館', desc: '日本第一座戶外美術館，畢卡索館與彩色玻璃塔「鴻運交響雕塑」必看（停留 2H）。', note: '車程約 30 分鐘抵達停車場。' },
+          { id: 'd5-7', time: '18:00', title: '靜岡炭烤漢堡排 さわやか → MaxValu 超市', cat: 'food', coords: [35.2974, 138.9325], query: 'さわやか 御殿場インター店', desc: '靜岡限定超人氣拳頭漢堡排，飯後順道去 MaxValu 超市採買。', note: '御殿場分店非常熱門，記得先抽號碼牌！' },
+          { id: 'd5-8', time: '19:30', title: 'Dormy Inn Express Fujisan Gotemba', cat: 'hotel', coords: [35.2982, 138.9405], query: 'ドーミーインEXPRESS富士山御殿場', desc: '御殿場溫泉飯店入住，晚上還有免費拉麵宵夜！', note: '' },
+        ],
+      },
+      {
+        day: 6,
+        date: '4/19（一）',
+        title: '箱根強羅・大涌谷 → 澀谷',
+        hotel: '澀谷住宿',
+        items: [
+          { id: 'd6-1', time: '07:00', title: '飯店早餐', cat: 'food', coords: [35.2982, 138.9405], query: 'ドーミーインEXPRESS富士山御殿場', desc: '早餐供應時間 6:30–9:30（最後入場 9:00）。', note: '08:30 吃飽收行李，09:00 準時出發（開車 30 分）。' },
+          { id: 'd6-2', time: '09:30', title: '田むら銀かつ亭（先抽號）', cat: 'food', coords: [35.2504, 139.0480], query: '田むら銀かつ亭', desc: '09:30 提早開放現場抽號！招牌炸豆腐排老店（免費停車 10 位）。', note: '星期一營業：11:00–14:30、17:00–19:00。' },
+          { id: 'd6-3', time: '09:40', title: '箱根美術館', cat: 'spot', coords: [35.2498, 139.0456], query: '箱根美術館', desc: '欣賞日本古陶瓷與美麗苔庭（停留 1H｜營業 09:30–16:00）。', note: '' },
+          { id: 'd6-4', time: '10:50', title: '田むら銀かつ亭（用餐）', cat: 'food', coords: [35.2504, 139.0480], query: '田むら銀かつ亭', desc: '享用招牌「豆腐かつ煮」定食（預計用餐 1.5H）。', note: '' },
+          { id: 'd6-5', time: '12:30', title: '搭纜車 → 大涌谷', cat: 'spot', coords: [35.2426, 139.0195], query: '大涌谷', desc: '搭纜車 40 分鐘抵達地熱谷，品嚐名產「黑蛋」（停留 1H）。', note: '硫磺氣味較重，請留意自身狀況。' },
+          { id: 'd6-6', time: '15:00', title: '開車前往澀谷（停 EXPASA 海老名）', cat: 'drive', coords: [35.4243, 139.3879], query: 'EXPASA海老名 上り', desc: '車程約 3 小時，中途停靠超好逛的 EXPASA 海老名（上り）休息站 30 分鐘。', note: '海老名哈密瓜麵包非常有名！' },
+          { id: 'd6-7', time: '18:30', title: '澀谷飯店放行李', cat: 'hotel', coords: [35.6580, 139.7016], query: '渋谷', desc: '先將大件行李放進澀谷住宿（預留 30 分鐘）。', note: '' },
+          { id: 'd6-8', time: '19:00', title: 'Toyota 租車還車（中目黑衫首通）', cat: 'drive', coords: [35.6442, 139.6989], query: '中目黒 Toyota 租車', desc: '順利完成 6 天日本自駕旅程！', note: '還車前記得先加滿油並保留收據。' },
+          { id: 'd6-9', time: '19:30', title: '晚餐：AFURI 阿夫利拉麵', cat: 'food', coords: [35.6438, 139.6991], query: 'AFURI 中目黒', desc: '以清新柚子鹽拉麵聞名的人氣名店，為自駕之旅畫下完美句點！', note: '' },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 4. WIKIPEDIA QUERY & HIGHLIGHTS MAP (null = skip Wiki, show clean fallback)
+    // =========================================================================
+    const ITEM_WIKI_MAP = {
+      'd1-1': { wikiQuery: '臺中國際機場', highlights: ['#出發日', '#確認駕照譯本'] },
+      'd1-2': { wikiQuery: '成田国際空港', highlights: ['#入境出關', '#日本玄關'] },
+      'd1-3': { wikiQuery: '成田国際空港', highlights: ['#取車檢查', '#ETC設定'] },
+      'd1-4': { wikiQuery: null, highlights: ['#連住3晚', '#Booking已訂'] },
+      'd1-5': { wikiQuery: null, highlights: ['#招牌漢堡排', '#家庭食堂', '#在地人氣'] },
+      'd1-6': { wikiQuery: 'オギノ', highlights: ['#採買早餐', '#免費停車'] },
+      'd1-7': { wikiQuery: null, highlights: ['#早點休息', '#明日戰力'] },
+      'd2-3': { wikiQuery: '大石公園', highlights: ['#富士山絕景', '#花海打卡'] },
+      'd2-4': { wikiQuery: '河口湖', highlights: ['#湖畔散步', '#人潮較少'] },
+      'd2-5': { wikiQuery: null, highlights: ['#需預約(1/7)', '#現烤鰻魚飯'] },
+      'd2-6': { wikiQuery: '富士吉田市', highlights: ['#經典街景', '#注意來車'] },
+      'd2-7': { wikiQuery: '月江寺', highlights: ['#歷史古剎'] },
+      'd2-8': { wikiQuery: '新倉山浅間公園', highlights: ['#五重塔', '#富士山同框'] },
+      'd2-9': { wikiQuery: null, highlights: ['#手工麵包', '#在地點心'] },
+      'd2-10': { wikiQuery: 'ほうとう', highlights: ['#黃金餺飥', '#河口湖必吃'] },
+      'd3-3': { wikiQuery: null, highlights: ['#現烤草餅', '#排隊小吃'] },
+      'd3-4': { wikiQuery: '忍野八海', highlights: ['#湧泉奇景', '#世界遺產'] },
+      'd3-5': { wikiQuery: '山中湖花の都公園', highlights: ['#高原花海', '#富士山'] },
+      'd3-7': { wikiQuery: '山中湖', highlights: ['#逆富士', '#天鵝湖畔'] },
+      'd3-8': { wikiQuery: null, highlights: ['#森林系甜點', '#水果千層'] },
+      'd4-4': { wikiQuery: null, highlights: ['#需預約(2月)', '#靜岡美食'] },
+      'd4-5': { wikiQuery: '駿府城', highlights: ['#靜岡歷史', '#城郭散步'] },
+      'd4-6': { wikiQuery: '日本平夢テラス', highlights: ['#隈研吾設計', '#360度展望'] },
+      'd4-7': { wikiQuery: null, highlights: ['#靜岡茶寮', '#抹茶控必訪'] },
+      'd4-8': { wikiQuery: '駿河屋', highlights: ['#挖寶天堂', '#動漫模型'] },
+      'd4-9': { wikiQuery: '静岡おでん', highlights: ['#靜岡關東煮', '#在地居酒屋'] },
+      'd4-10': { wikiQuery: null, highlights: ['#靜岡住宿', '#近三保之松原'] },
+      'd5-2': { wikiQuery: '三保の松原', highlights: ['#世界文化遺產', '#神之道'] },
+      'd5-4': { wikiQuery: null, highlights: ['#蘆之湖畔', '#足湯麵包店'] },
+      'd5-5': { wikiQuery: '箱根神社', highlights: ['#海上鳥居', '#必拍地標'] },
+      'd5-6': { wikiQuery: '彫刻の森美術館', highlights: ['#戶外美術館', '#畢卡索館'] },
+      'd5-7': { wikiQuery: '炭焼きレストランさわやか', highlights: ['#靜岡限定', '#拳頭漢堡排'] },
+      'd5-8': { wikiQuery: null, highlights: ['#天然溫泉', '#免費宵夜拉麵'] },
+      'd6-1': { wikiQuery: null, highlights: ['#飯店早餐', '#最後入場09:00'] },
+      'd6-2': { wikiQuery: null, highlights: ['#09:30抽號', '#炸豆腐排老店'] },
+      'd6-3': { wikiQuery: '箱根美術館', highlights: ['#日本古陶瓷', '#苔庭絕景'] },
+      'd6-4': { wikiQuery: null, highlights: ['#豆腐かつ煮', '#免費停車10位'] },
+      'd6-5': { wikiQuery: '大涌谷', highlights: ['#地熱奇景', '#名產黑蛋'] },
+      'd6-6': { wikiQuery: '海老名サービスエリア', highlights: ['#必逛休息站', '#哈密瓜麵包'] },
+      'd6-9': { wikiQuery: 'AFURI', highlights: ['#柚子鹽拉麵', '#完美收尾'] },
+    };
+
+    // =========================================================================
+    // 5. FOOD SPECIALTIES & RECOMMENDED DISHES
+    // =========================================================================
+    const FOOD_RECS = {
+      'd1-5': {
+        specialty: '河口湖當地超人氣溫馨家庭洋食食堂，份量實在、鐵板香氣十足。',
+        picks: ['• 招牌鐵板漢堡排定食', '• 綜合炸物拼盤（炸蝦／豬排）', '• 薑汁燒肉定食'],
+      },
+      'd3-9': {
+        specialty: '二訪首選！現煎多汁漢堡排配上特製醬汁，白飯超下飯。',
+        picks: ['• 起司漢堡排', '• 炸牡蠣／炸雞排定食', '• 鐵板牛排'],
+      },
+      'd2-5': {
+        specialty: '精緻現烤鰻魚飯專門店，外皮微焦酥脆、肉質細緻軟嫩。',
+        picks: ['• 鰻魚重（上／特上）', '• 鰻魚三吃（ひつまぶし）', '• 烤鰻魚肝'],
+      },
+      'd2-9': {
+        specialty: '在地人喜愛的溫馨手工烘焙坊，每日新鮮出爐。',
+        picks: ['• 現烤鹽可頌', '• 紅豆奶油法國麵包', '• 當季限定丹麥酥'],
+      },
+      'd2-10': {
+        specialty: '榮獲黃金餺飥大賽三連霸的河口湖名店，南瓜味噌湯頭濃郁甘甜。',
+        picks: ['• 黃金餺飥（豬肉／辛口）', '• 富士山麓馬肉刺身', '• 炸雞塊'],
+      },
+      'd3-3': {
+        specialty: '忍野八海必吃現烤草餅老店，艾草香氣撲鼻、外脆內 Q。',
+        picks: ['• 現烤草餅（紅豆內餡）', '• 醬油烤團子', '• 熱茶組合'],
+      },
+      'd3-8': {
+        specialty: '山中湖森林系人氣咖啡廳，蛋糕櫃每天都有豐富的水果派與千層。',
+        picks: ['• 季節水果千層蛋糕', '• 蘋果派（Apple Pie）', '• 紅茶／手沖咖啡'],
+      },
+      'd4-7': {
+        specialty: '靜岡頂級茶莊直營茶寮，能品嚐到濃郁回甘的現刷靜岡抹茶與煎茶。',
+        picks: ['• 濃茶聖代／抹茶提拉米蘇', '• 靜岡嚴選深蒸煎茶', '• 季節和菓子套餐'],
+      },
+      'd4-9': {
+        specialty: '靜岡車站周邊代表性老字號，招牌是燉煮入味的「靜岡黑湯關東煮」。',
+        picks: ['• 靜岡黑湯關東煮拼盤（必加魚粉與海苔粉）', '• 黑半片（黒はんぺん）', '• 富士宮炒麵'],
+      },
+      'd5-4': {
+        specialty: '蘆之湖畔景觀烘焙坊，1 樓提供戶外足湯席，邊泡腳邊看湖景超享受。',
+        picks: ['• 米粉咖哩麵包（現炸人氣王）', '• 丹麥水果塔', '• 煙燻鮭魚三明治'],
+      },
+      'd5-7': {
+        specialty: '靜岡限定排隊神店！店員在桌邊將 100% 牛肉拳頭漢堡排對切壓煎，滋滋作響。',
+        picks: ['• 拳頭漢堡排（げんこつハンバーグ，建議洋蔥醬）', '• 炭烤牛排', '• 季節濃湯'],
+      },
+      'd6-2': {
+        specialty: '箱根強羅百年老字號，以獨家「豆腐かつ煮」聞名。建議 09:30 準時抽號。',
+        picks: ['• 豆腐かつ煮定食（炸豆腐排煮）', '• 里肌肉炸豬排定食', '• 生魚片小菜'],
+      },
+      'd6-4': {
+        specialty: '將手工豆腐夾入絞肉裹粉酥炸，再用甘甜高湯與半熟蛋燉煮，口感滑嫩驚艷。',
+        picks: ['• 招牌豆腐かつ煮定食', '• 炸蝦定食', '• 冰鎮豆腐'],
+      },
+      'd6-9': {
+        specialty: '東京超人氣清爽系拉麵，雞骨高湯結合天然柚子汁，喝起來完全不膩口。',
+        picks: ['• 柚子鹽拉麵（清爽招牌）', '• 柚子醬油拉麵', '• 炙燒叉燒飯'],
+      },
+    };
+
+    // =========================================================================
+    // 6. STATE & LOCALSTORAGE
+    // =========================================================================
+    let currentDay = 1; // 1..6 or 'overview'
+    let completedSet = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem('japan2027_done') || '[]');
+      completedSet = new Set(saved);
+    } catch (e) {
+      completedSet = new Set();
+    }
+
+    function saveCompleted() {
+      try {
+        localStorage.setItem('japan2027_done', JSON.stringify(Array.from(completedSet)));
+      } catch (e) {}
+      updateProgressUI();
+    }
+
+    function getTotalItemsCount() {
+      return TRIP_DATA.reduce((sum, d) => sum + d.items.length, 0);
+    }
+
+    function updateProgressUI() {
+      const total = getTotalItemsCount();
+      const done = completedSet.size;
+      const text = `${done} / ${total}`;
+      const dp = document.getElementById('progress-text');
+      const mp = document.getElementById('mobile-progress');
+      if (dp) dp.textContent = text;
+      if (mp) mp.textContent = text;
+    }
+
+    // =========================================================================
+    // 7. MAP INITIALIZATION (Leaflet.js)
+    // =========================================================================
+    let map;
+    let markerGroup;
+    let routeLayers = {};
+    let activeRoutes = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true };
+
+    function initMap() {
+      map = L.map('map', { zoomControl: true }).setView([35.42, 138.95], 9);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 18,
+      }).addTo(map);
+      markerGroup = L.layerGroup().addTo(map);
+
+      // Build polylines for all 6 days
+      TRIP_DATA.forEach((d) => {
+        const latlngs = d.items.map((it) => it.coords);
+        const poly = L.polyline(latlngs, {
+          color: DAY_COLORS[d.day],
+          weight: 4,
+          opacity: 0.78,
+          dashArray: d.day === 1 || d.day === 6 ? '6, 6' : null,
+        });
+        routeLayers[d.day] = poly;
+      });
+
+      renderRouteToggles();
+      renderMapForDay(currentDay);
+    }
+
+    function renderRouteToggles() {
+      const container = document.getElementById('route-toggles');
+      container.innerHTML = '';
+      TRIP_DATA.forEach((d) => {
+        const btn = document.createElement('button');
+        const isActive = activeRoutes[d.day];
+        btn.className = `px-2 py-0.5 rounded-full font-semibold border transition ${isActive ? 'text-white border-transparent' : 'bg-white text-stone-500 border-stone-200'}`;
+        if (isActive) btn.style.backgroundColor = DAY_COLORS[d.day];
+        btn.textContent = `D${d.day}`;
+        btn.onclick = () => {
+          activeRoutes[d.day] = !activeRoutes[d.day];
+          renderRouteToggles();
+          if (currentDay === 'overview') {
+            renderMapForDay('overview');
+          } else {
+            if (activeRoutes[d.day]) routeLayers[d.day].addTo(map);
+            else map.removeLayer(routeLayers[d.day]);
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderMapForDay(day) {
+      markerGroup.clearLayers();
+      Object.values(routeLayers).forEach((l) => map.removeLayer(l));
+
+      const boundsPoints = [];
+      const daysToShow = day === 'overview' ? TRIP_DATA : TRIP_DATA.filter((d) => d.day === day);
+
+      daysToShow.forEach((d) => {
+        if (activeRoutes[d.day]) {
+          routeLayers[d.day].addTo(map);
+        }
+        d.items.forEach((item, idx) => {
+          const meta = CAT_META[item.cat] || CAT_META.spot;
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="custom-marker" style="background:${meta.color}">${day === 'overview' ? 'D' + d.day : idx + 1}</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+          });
+          const marker = L.marker(item.coords, { icon }).addTo(markerGroup);
+          marker.bindPopup(`
+            <div style="min-width:160px;font-family:'Noto Sans TC',sans-serif;">
+              <div style="font-size:11px;color:#64748B;margin-bottom:2px;">${d.date}｜${item.time}</div>
+              <div style="font-size:13px;font-weight:700;color:#1E3A5F;margin-bottom:4px;">${meta.icon} ${item.title}</div>
+              <button onclick="openItemById('${item.id}')" style="width:100%;padding:5px 8px;border-radius:10px;background:#1E3A5F;color:#fff;font-size:11px;font-weight:600;border:none;cursor:pointer;">
+                查看詳情與照片 →
+              </button>
+            </div>
+          `);
+          boundsPoints.push(item.coords);
+        });
+      });
+
+      if (boundsPoints.length > 0) {
+        map.fitBounds(boundsPoints, { padding: [45, 45], maxZoom: 14 });
+      }
+    }
+
+    function focusOnMap(coords) {
+      if (!map) return;
+      map.flyTo(coords, 14, { duration: 0.7 });
+      // On mobile, switch to map tab so user sees it
+      if (window.innerWidth < 1024) {
+        switchMobileView('map');
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER TABS & TIMELINE
+    // =========================================================================
+    function renderTabs() {
+      const container = document.getElementById('day-tabs');
+      container.innerHTML = '';
+
+      const overviewBtn = document.createElement('button');
+      overviewBtn.className = `px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${currentDay === 'overview' ? 'bg-fuji text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`;
+      overviewBtn.textContent = '總覽地圖';
+      overviewBtn.onclick = () => selectDay('overview');
+      container.appendChild(overviewBtn);
+
+      TRIP_DATA.forEach((d) => {
+        const btn = document.createElement('button');
+        const active = currentDay === d.day;
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${active ? 'text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`;
+        if (active) btn.style.backgroundColor = DAY_COLORS[d.day];
+        btn.textContent = `Day ${d.day}`;
+        btn.onclick = () => selectDay(d.day);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectDay(day) {
+      currentDay = day;
+      renderTabs();
+      renderTimeline();
+      renderMapForDay(day);
+    }
+
+    function renderTimeline() {
+      const summaryEl = document.getElementById('day-summary-card');
+      const listEl = document.getElementById('timeline-container');
+      summaryEl.innerHTML = '';
+      listEl.innerHTML = '';
+
+      if (currentDay === 'overview') {
+        summaryEl.innerHTML = `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+            <h2 class="text-base font-bold text-fuji">🗺️ 6 天自駕行程總覽與重要提醒</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">右側地圖已繪製完整 6 天自駕路線，可點擊下方圖層按鈕開關各天數路線。</p>
+            <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3 space-y-2">
+              <div class="text-xs font-bold text-amber-900">⚠️ 重要預約與抽號提醒</div>
+              ${RESERVATION_ALERTS.map((a) => `
+                <div class="text-xs text-amber-950 flex items-start gap-2">
+                  <span class="font-bold shrink-0 text-persimmon">${a.day}</span>
+                  <span><strong>${a.item}</strong>：${a.note}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        // Backup spots card
+        const bkCard = document.createElement('div');
+        bkCard.className = 'bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5';
+        bkCard.innerHTML = `
+          <div class="text-sm font-bold text-matcha">🏛️ 河口湖備案美術館清單</div>
+          <div class="space-y-2">
+            ${BACKUP_SPOTS.map((b) => `
+              <div class="flex items-center justify-between p-2.5 rounded-2xl bg-paper border border-stone-200/60">
+                <div>
+                  <div class="text-xs font-bold text-ink">${b.title}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">${b.note}</div>
+                </div>
+                <button onclick="showModalWithDataByObj('${b.id}')" class="shrink-0 ml-2 px-2.5 py-1.5 rounded-xl bg-fuji text-white text-[11px] font-semibold">
+                  詳情
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        listEl.appendChild(bkCard);
+        return;
+      }
+
+      const dayData = TRIP_DATA.find((d) => d.day === currentDay);
+      summaryEl.innerHTML = `
+        <div class="rounded-3xl p-4 text-white shadow-sm" style="background: linear-gradient(135deg, ${DAY_COLORS[dayData.day]}, #1E3A5F);">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">DAY ${dayData.day}｜${dayData.date}</span>
+            <span class="text-xs text-white/90">${dayData.items.length} 個行程</span>
+          </div>
+          <h2 class="text-lg font-bold mt-2">${dayData.title}</h2>
+          <p class="text-xs text-white/90 mt-1 flex items-center gap-1">
+            <span>🏨</span>
+            <span>住宿：${dayData.hotel}</span>
+          </p>
+        </div>
+      `;
+
+      dayData.items.forEach((item) => {
+        const meta = CAT_META[item.cat] || CAT_META.spot;
+        const isDone = completedSet.has(item.id);
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-3.5 shadow-sm border transition hover:shadow-md ${isDone ? 'border-matcha/40 opacity-75' : 'border-stone-200/80'}`;
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <button class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${isDone ? 'bg-matcha border-matcha text-white' : 'border-stone-300 text-transparent hover:border-matcha'}"
+              aria-label="標記完成" data-toggle="${item.id}">
+              ✓
+            </button>
+            <div class="flex-1 min-w-0 cursor-pointer" data-open="${item.id}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-fuji tabular-nums">${item.time}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${meta.color}">
+                  ${meta.icon} ${meta.label}
+                </span>
+              </div>
+              <h3 class="text-sm font-bold text-ink mt-1 leading-snug ${isDone ? 'line-through text-stone-400' : ''}">${item.title}</h3>
+              <p class="text-xs text-stone-500 mt-1 line-clamp-2">${item.desc}</p>
+              ${item.note ? `<p class="text-[11px] text-persimmon font-medium mt-1">※ ${item.note}</p>` : ''}
+              <div class="flex items-center gap-2 mt-2.5">
+                <button class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-paper hover:bg-stone-200/70 text-fuji border border-stone-200/80 transition" data-open="${item.id}">
+                  🖼️ 查看圖片 / 詳情
+                </button>
+                <button class="text-[11px] font-semibold px-2.5 py-1 rounded-xl text-stone-500 hover:text-fuji transition" data-fly="${item.id}">
+                  📍 定位地圖
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('[data-toggle]').onclick = (e) => {
+          e.stopPropagation();
+          if (completedSet.has(item.id)) completedSet.delete(item.id);
+          else completedSet.add(item.id);
+          saveCompleted();
+          renderTimeline();
+        };
+
+        card.querySelectorAll('[data-open]').forEach((el) => {
+          el.onclick = () => showModalWithData(item);
+        });
+
+        card.querySelector('[data-fly]').onclick = (e) => {
+          e.stopPropagation();
+          focusOnMap(item.coords);
+        };
+
+        listEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 9. MODAL LOGIC (Hero Image, Wikipedia API, Food Recs, Click to Google Maps)
+    // =========================================================================
+    function findItemById(id) {
+      for (const d of TRIP_DATA) {
+        const found = d.items.find((it) => it.id === id);
+        if (found) return found;
+      }
+      return BACKUP_SPOTS.find((b) => b.id === id) || null;
+    }
+
+    window.openItemById = (id) => {
+      const item = findItemById(id);
+      if (item) showModalWithData(item);
+    };
+
+    window.showModalWithDataByObj = (id) => {
+      const item = findItemById(id);
+      if (item) showModalWithData(item);
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 1800);
+    }
+
+    function showModalWithData(data) {
+      const modal = document.getElementById('detail-modal');
+      const catMeta = CAT_META[data.cat] || CAT_META.spot;
+      const meta = ITEM_WIKI_MAP[data.id] || {};
+      const wikiQuery = data.wikiQuery !== undefined ? data.wikiQuery : (meta.wikiQuery !== undefined ? meta.wikiQuery : (data.query || data.title));
+      const highlights = data.highlights || meta.highlights || [];
+      const fallbackUrl = data.fallbackImage || FALLBACK_IMAGES[data.cat] || FALLBACK_IMAGES.spot;
+
+      // Populate text
+      document.getElementById('modal-cat-badge').textContent = `${catMeta.icon} ${catMeta.label}`;
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-time').textContent = `預計時間：${data.time || '自由安排'}`;
+      document.getElementById('modal-desc').textContent = data.desc || '';
+      document.getElementById('modal-coords').textContent = `座標：${data.coords[0].toFixed(4)}, ${data.coords[1].toFixed(4)}`;
+
+      // Note box
+      const noteBox = document.getElementById('modal-note-box');
+      if (data.note) {
+        noteBox.classList.remove('hidden');
+        document.getElementById('modal-note').textContent = data.note;
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      // Highlights pills
+      const hlEl = document.getElementById('modal-highlights');
+      hlEl.innerHTML = highlights.map((h) => `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-matcha/15 text-fuji">${h}</span>`).join('');
+
+      // Food Recommendations Box
+      const foodBox = document.getElementById('modal-food-box');
+      const rec = FOOD_RECS[data.id];
+      if (rec) {
+        foodBox.classList.remove('hidden');
+        document.getElementById('modal-food-specialty').textContent = rec.specialty;
+        document.getElementById('modal-food-picks').innerHTML = rec.picks.map((p) => `<li>${p}</li>`).join('');
+      } else {
+        foodBox.classList.add('hidden');
+      }
+
+      // External links
+      const searchQuery = encodeURIComponent(data.query || data.title);
+      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${searchQuery}`;
+      document.getElementById('modal-img-link').href = `https://www.google.com/search?tbm=isch&q=${searchQuery}`;
+      document.getElementById('modal-map-link').href = `https://www.google.com/maps/dir/?api=1&destination=${searchQuery}`;
+      document.getElementById('modal-review-link').href = googleMapsUrl;
+
+      // Make Hero image clickable to open Google Maps photos directly
+      const heroEl = document.getElementById('modal-hero');
+      heroEl.onclick = (e) => {
+        if (e.target.closest('#modal-close')) return;
+        window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
+      };
+
+      // Copy keyword button (iFrame-safe)
+      document.getElementById('modal-copy-btn').onclick = () => {
+        const temp = document.createElement('textarea');
+        temp.value = data.query || data.title;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製關鍵字：' + (data.query || data.title));
+        } catch (err) {
+          showToast('無法自動複製');
+        }
+        document.body.removeChild(temp);
+      };
+
+      // Reset image & wiki box
+      const imgEl = document.getElementById('modal-hero-img');
+      const sourceBadge = document.getElementById('modal-source-badge');
+      const wikiBox = document.getElementById('modal-wiki-box');
+      wikiBox.classList.add('hidden');
+      imgEl.classList.add('opacity-0');
+      imgEl.src = '';
+      sourceBadge.textContent = '載入圖片中...';
+
+      const applyImage = (url, label) => {
+        imgEl.onload = () => {
+          imgEl.classList.remove('opacity-0');
+        };
+        imgEl.onerror = () => {
+          imgEl.src = fallbackUrl;
+          imgEl.classList.remove('opacity-0');
+          sourceBadge.textContent = '示意圖｜點此看 Google 實拍 ↗';
+        };
+        imgEl.src = url;
+        sourceBadge.textContent = label;
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const requestId = Date.now();
+      imgEl.dataset.reqId = String(requestId);
+
+      // If wikiQuery is explicitly null (e.g., local hotels/small shops), show clean fallback immediately
+      if (!wikiQuery) {
+        applyImage(fallbackUrl, '示意圖｜點此看 Google 實拍 ↗');
+        return;
+      }
+
+      // Dynamically fetch real image & summary from Wikipedia (ja -> zh fallback)
+      (async () => {
+        const fetchWiki = async (lang, q) => {
+          const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          return res.json();
+        };
+
+        try {
+          let json = await fetchWiki('ja', wikiQuery);
+          if (!json || !json.thumbnail) {
+            const zhJson = await fetchWiki('zh', wikiQuery);
+            if (zhJson && zhJson.thumbnail) json = zhJson;
+            else if (!json && zhJson) json = zhJson;
+          }
+
+          if (imgEl.dataset.reqId !== String(requestId)) return;
+
+          if (json && json.thumbnail && json.thumbnail.source) {
+            const hiRes = json.originalimage?.source || json.thumbnail.source;
+            applyImage(hiRes, 'Wikipedia 實拍｜點此看 Google ↗');
+          } else {
+            applyImage(fallbackUrl, '示意圖｜點此看 Google 實拍 ↗');
+          }
+
+          if (json && json.extract) {
+            document.getElementById('modal-wiki-text').textContent = json.extract.slice(0, 140) + (json.extract.length > 140 ? '...' : '');
+            document.getElementById('modal-wiki-link').href = json.content_urls?.desktop?.page || '#';
+            wikiBox.classList.remove('hidden');
+          }
+        } catch (err) {
+          if (imgEl.dataset.reqId !== String(requestId)) return;
+          applyImage(fallbackUrl, '示意圖｜點此看 Google 實拍 ↗');
+        }
+      })();
+    }
+
+    // Close Modal
+    document.getElementById('modal-close').onclick = () => {
+      const m = document.getElementById('detail-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    document.getElementById('detail-modal').onclick = (e) => {
+      if (e.target.id === 'detail-modal') {
+        e.currentTarget.classList.add('hidden');
+        e.currentTarget.classList.remove('flex');
+      }
+    };
+
+    // Mobile view switch
+    function switchMobileView(view) {
+      const listPanel = document.getElementById('panel-list');
+      const mapPanel = document.getElementById('panel-map');
+      const btnList = document.getElementById('btn-view-list');
+      const btnMap = document.getElementById('btn-view-map');
+
+      if (view === 'map') {
+        listPanel.classList.add('hidden');
+        mapPanel.classList.remove('hidden');
+        btnMap.classList.add('bg-white', 'text-fuji', 'shadow-sm');
+        btnMap.classList.remove('text-stone-500');
+        btnList.classList.remove('bg-white', 'text-fuji', 'shadow-sm');
+        btnList.classList.add('text-stone-500');
+        setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+      } else {
+        listPanel.classList.remove('hidden');
+        mapPanel.classList.add('hidden');
+        btnList.classList.add('bg-white', 'text-fuji', 'shadow-sm');
+        btnList.classList.remove('text-stone-500');
+        btnMap.classList.remove('bg-white', 'text-fuji', 'shadow-sm');
+        btnMap.classList.add('text-stone-500');
+      }
+    }
+
+    document.getElementById('btn-view-list').onclick = () => switchMobileView('list');
+    document.getElementById('btn-view-map').onclick = () => switchMobileView('map');
+    document.getElementById('btn-fit-bounds').onclick = () => renderMapForDay(currentDay);
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      updateProgressUI();
+      renderTabs();
+      renderTimeline();
+      initMap();
+    });
+  </script>
+</body>
+</html>
